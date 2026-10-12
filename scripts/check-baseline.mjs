@@ -110,3 +110,15 @@ export function checkBaseline(rootDir = DEFAULT_ROOT) {
 
   return { ok: errors.length === 0, errors, warnings, checked };
 }
+
+function formatReport(result) {
+  const lines = [`已检查 ${result.checked.length} 项必需文档。`];
+  for (const warning of result.warnings) {
+    lines.push(`[WARN] ${warning}`);
+  }
+  for (const error of result.errors) {
+    lines.push(`[ERROR] ${error}`);
+  }
+  lines.push(result.ok ? '基线校验通过。' : `基线校验失败，共 ${result.errors.length} 项错误。`);
+  return lines.join('\n');
+}
