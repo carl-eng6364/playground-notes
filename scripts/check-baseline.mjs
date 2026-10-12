@@ -25,3 +25,10 @@ export const REQUIRED_README_SECTIONS = [
 
 const PLANNED_DIRS = ['src', 'tests', 'docs', 'examples', 'scripts'];
 const VERSION_HEADING = /^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}\s*$/m;
+const PLACEHOLDER_NAMES = new Set(['.gitkeep', '.keep', 'placeholder.md']);
+
+/**
+ * 校验给定根目录的基线完整性。
+ * @param {string} [rootDir] 仓库根目录，默认为本脚本所在仓库的根目录
+ * @returns {{ ok: boolean, errors: string[], warnings: string[], checked: string[] }}
+ */
