@@ -75,3 +75,30 @@ test('必需文档为空时报错', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('README 缺少必需章节时逐项报错', () => {
+  const root = createFixture();
+  try {
+    writeFileSync(join(root, 'README.md'), '# playground-notes\n', 'utf8');
+    const result = checkBaseline(root);
+    assert.equal(result.ok, false);
+    for (const section of REQUIRED_README_SECTIONS) {
+      assert.ok(result.errors.includes(`README.md 缺少章节关键词: ${section}`));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CHANGELOG 缺少 Unreleased 或有效版本条目时报错', () => {
+  const root = createFixture();
+  try {
+    writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n\n## [0.1.0]\n', 'utf8');
+    const result = checkBaseline(root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.includes('CHANGELOG.md 缺少 [Unreleased] 段'));
+    assert.ok(result.errors.some((item) => item.includes('符合 "## [x.y.z] - YYYY-MM-DD"')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
