@@ -122,3 +122,15 @@ function formatReport(result) {
   lines.push(result.ok ? '基线校验通过。' : `基线校验失败，共 ${result.errors.length} 项错误。`);
   return lines.join('\n');
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const target = process.argv[2] ?? DEFAULT_ROOT;
+  try {
+    const result = checkBaseline(target);
+    console.log(formatReport(result));
+    process.exitCode = result.ok ? 0 : 1;
+  } catch (error) {
+    console.error(`[ERROR] ${error.message}`);
+    process.exitCode = 1;
+  }
+}
