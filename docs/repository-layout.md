@@ -22,3 +22,14 @@
 - 脚本：动词开头的小写短横线命名，如 `check-baseline.mjs`。
 - 提交信息：遵循 Conventional Commits，`<type>(<scope>): <subject>`，详见 `README.md`。
 
+## 依赖方向
+
+```
+tests/ ──┐
+examples/ ──> src/ ──> Node.js 内置模块
+scripts/ ──> 仓库文档与目录约定
+```
+
+- `src/` 不得导入 `tests/`、`examples/` 或 `scripts/` 中的任何文件。
+- 所有目录均不得依赖第三方运行时包；若未来引入开发依赖，须在 `README.md` 中补充安装说明与锁文件约定。
+
