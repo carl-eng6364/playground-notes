@@ -50,3 +50,28 @@ test('完整的最小基线夹具通过校验且无错误', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('缺少必需文档时报告明确错误', () => {
+  const root = createFixture();
+  try {
+    const removed = join(root, 'docs', 'repository-layout.md');
+    rmSync(removed);
+    const result = checkBaseline(root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((item) => item.includes('缺少必需文档: docs')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('必需文档为空时报错', () => {
+  const root = createFixture();
+  try {
+    writeFileSync(join(root, 'NOTES.md'), '   \n  ', 'utf8');
+    const result = checkBaseline(root);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.includes('必需文档内容为空: NOTES.md'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
