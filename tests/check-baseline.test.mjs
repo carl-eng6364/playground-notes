@@ -102,3 +102,34 @@ test('CHANGELOG 缺少 Unreleased 或有效版本条目时报错', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('目录中的占位文件产生警告但不导致失败', () => {
+  const root = createFixture();
+  try {
+    writeFileSync(join(root, 'src', '.gitkeep'), '', 'utf8');
+    const result = checkBaseline(root);
+    assert.equal(result.ok, true);
+    assert.ok(result.warnings.includes('目录 src 中存在空占位文件: .gitkeep'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('非法 rootDir 输入抛出 TypeError', () => {
+  assert.throws(() => checkBaseline(''), TypeError);
+  assert.throws(() => checkBaseline('   '), TypeError);
+  assert.throws(() => checkBaseline(null), TypeError);
+  assert.throws(() => checkBaseline(42), TypeError);
+  assert.throws(() => checkBaseline(join(DEFAULT_ROOT, 'does-not-exist')), TypeError);
+});
+
+test('CLI 对有效仓库返回退出码 0，对无效路径返回退出码 1', () => {
+  const output = execFileSync(process.execPath, [SCRIPT, DEFAULT_ROOT], { encoding: 'utf8' });
+  assert.match(output, /基线校验通过/);
+
+  const failed = spawnSync(process.execPath, [SCRIPT, join(DEFAULT_ROOT, 'missing-dir')], {
+    encoding: 'utf8',
+  });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /\[ERROR\]/);
+});
