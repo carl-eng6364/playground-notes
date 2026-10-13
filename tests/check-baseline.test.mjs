@@ -28,3 +28,25 @@ function createFixture() {
   }
   return root;
 }
+
+test('仓库根目录基线校验通过', () => {
+  const result = checkBaseline(DEFAULT_ROOT);
+  assert.equal(result.ok, true, result.errors.join('; '));
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.checked.length, REQUIRED_DOCS.length);
+});
+
+test('默认参数与显式 DEFAULT_ROOT 结果一致', () => {
+  assert.deepEqual(checkBaseline(), checkBaseline(DEFAULT_ROOT));
+});
+
+test('完整的最小基线夹具通过校验且无错误', () => {
+  const root = createFixture();
+  try {
+    const result = checkBaseline(root);
+    assert.equal(result.ok, true, result.errors.join('; '));
+    assert.deepEqual(result.warnings, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
