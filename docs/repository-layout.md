@@ -14,3 +14,11 @@
 
 根目录仅保留 `README.md`、`NOTES.md`、`CHANGELOG.md`、`docs/` 以及后续必要的配置文件（如 `package.json`），避免散落临时文件。
 
+## 命名约定
+
+- 文档：`README.md` 与 `CHANGELOG.md` 使用大写；`docs/` 内使用小写短横线，如 `repository-layout.md`。
+- 源码：ESM `.mjs` 或原生可运行 `.ts`；导入本地模块时必须带完整扩展名（如 `import { x } from './x.mjs'`）。
+- 测试：`<module>.test.mjs` 或 `<module>.test.ts`，与被测模块保持可追溯的对应关系。
+- 脚本：动词开头的小写短横线命名，如 `check-baseline.mjs`。
+- 提交信息：遵循 Conventional Commits，`<type>(<scope>): <subject>`，详见 `README.md`。
+
