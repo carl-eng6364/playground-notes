@@ -84,3 +84,4 @@ node --test tests/check-baseline.test.mjs
 
 ## 变更记录
 
+版本历史与里程碑进展见 [CHANGELOG.md](CHANGELOG.md)；日常活动记录见 [NOTES.md](NOTES.md)。
