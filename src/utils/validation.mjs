@@ -63,3 +63,20 @@ export function assertString(value, name = 'value', options = {}) {
  * @param {string} name 字段名称
  * @returns {Record<string, unknown>}
  */
+export function assertPlainObject(value, name = 'value') {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ValidationError(`${name} 必须是普通对象`, 'INVALID_TYPE');
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new ValidationError(`${name} 必须是普通对象`, 'INVALID_TYPE');
+  }
+  return /** @type {Record<string, unknown>} */ (value);
+}
+
+/**
+ * 校验值是否为数组。
+ * @param {unknown} value 待校验值
+ * @param {string} name 字段名称
+ * @returns {unknown[]}
+ */
