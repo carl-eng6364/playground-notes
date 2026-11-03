@@ -1,0 +1,103 @@
+import { ValidationError, assertArray } from '../../utils/index.mjs';
+import { NOTE_FIELDS } from './constants.mjs';
+import { validateNote } from './note.mjs';
+
+/** 按固定字段顺序序列化，保证输出稳定可比对。 */
+const FIELD_ORDER = [...NOTE_FIELDS].sort();
+
+/**
+ * 将单条笔记序列化为规范化 JSON 字符串。
+ * @param {unknown} note 待序列化笔记
+ * @returns {string}
+ */
+export function serializeNote(note) {
+  const valid = validateNote(note);
+  const ordered = {};
+  for (const key of FIELD_ORDER) {
+    ordered[key] = valid[key];
+  }
+  return JSON.stringify(ordered);
+}
+
+/**
+ * 解析单条笔记的 JSON 字符串并执行完整校验。
+ * @param {unknown} json JSON 字符串
+ * @returns {ReturnType<typeof validateNote>}
+ */
+export function parseNote(json) {
+  if (typeof json !== 'string') {
+    throw new ValidationError('笔记 JSON 必须是字符串', 'INVALID_JSON_TYPE');
+  }
+  let value;
+  try {
+    value = JSON.parse(json);
+  } catch (error) {
+    throw new ValidationError(`笔记 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
+      cause: error,
+    });
+  }
+  return validateNote(value);
+}
+
+/**
+ * 将笔记数组序列化为规范化 JSON 字符串。
+ * @param {unknown} notes 笔记数组
+ * @returns {string}
+ */
+export function serializeNotes(notes) {
+  const list = assertArray(notes, 'notes');
+  return `[${list.map((note, index) => {
+    try {
+      return serializeNote(note);
+    } catch (error) {
+      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, 'INVALID_NOTE_LIST', {
+        cause: error,
+      });
+    }
+  }).join(',')}]`;
+}
+
+/**
+ * 校验笔记数组并校验 ID 唯一性，返回防御性副本。
+ * @param {unknown} value 待校验数组
+ * @returns {ReturnType<typeof validateNote>[]}
+ */
+export function validateNotes(value) {
+  const list = assertArray(value, 'notes');
+  const ids = new Set();
+  return list.map((item, index) => {
+    let note;
+    try {
+      note = validateNote(item);
+    } catch (error) {
+      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, 'INVALID_NOTE_LIST', {
+        cause: error,
+      });
+    }
+    if (ids.has(note.id)) {
+      throw new ValidationError(`notes[${index}] 存在重复 ID: ${note.id}`, 'DUPLICATE_ID');
+    }
+    ids.add(note.id);
+    return note;
+  });
+}
+
+/**
+ * 解析笔记数组 JSON，并校验 ID 唯一性。
+ * @param {unknown} json JSON 字符串
+ * @returns {ReturnType<typeof validateNote>[]}
+ */
+export function parseNotes(json) {
+  if (typeof json !== 'string') {
+    throw new ValidationError('笔记列表 JSON 必须是字符串', 'INVALID_JSON_TYPE');
+  }
+  let value;
+  try {
+    value = JSON.parse(json);
+  } catch (error) {
+    throw new ValidationError(`笔记列表 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
+      cause: error,
+    });
+  }
+  return validateNotes(value);
+}
