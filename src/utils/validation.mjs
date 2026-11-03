@@ -15,3 +15,25 @@ export class ValidationError extends TypeError {
     this.code = code;
   }
 }
+
+/**
+ * 校验值是否为非空白字符串，并按配置进行长度校验。
+ * @param {unknown} value 待校验值
+ * @param {string} name 字段名称，用于错误信息
+ * @param {{ maxLength?: number, minLength?: number, trim?: boolean }} [options]
+ * @returns {string} 经裁剪的字符串
+ */
+export function assertNonEmptyString(value, name = 'value', options = {}) {
+  const { maxLength = Infinity, minLength = 1, trim = true } = options;
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${name} 必须是字符串`, 'INVALID_TYPE');
+  }
+  const normalized = trim ? value.trim() : value;
+  if (normalized.length < minLength) {
+    throw new ValidationError(`${name} 不能为空`, 'EMPTY_STRING');
+  }
+  if (normalized.length > maxLength) {
+    throw new RangeError(`${name} 长度不能超过 ${maxLength}`);
+  }
+  return normalized;
+}
