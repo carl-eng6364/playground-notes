@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "exportedAt": "2026-11-07T07:30:47.000Z",
+  "notes": [
+    {
+      "id": "note_0123456789abcdef",
+      "title": "基线整理",
+      "content": "将临时说明拆分为规范文档与结构化示例。",
+      "tags": ["工程笔记", "node22"],
+      "createdAt": "2026-11-03T00:00:00.000Z",
+      "updatedAt": "2026-11-07T07:30:47.000Z"
+    },
+    {
+      "id": "note_fedcba9876543210",
+      "title": "领域模型边界",
+      "content": "",
+      "tags": ["core-model", "api-设计"],
+      "createdAt": "2026-11-07T07:30:47.000Z",
+      "updatedAt": "2026-11-07T07:30:47.000Z"
+    }
+  ]
+}
