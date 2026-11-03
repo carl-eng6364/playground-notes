@@ -68,3 +68,24 @@ export function validateNote(value) {
 
   return { id, title, content, tags, createdAt, updatedAt };
 }
+
+/**
+ * 判断值是否为符合规范的笔记对象。
+ * @param {unknown} value 待判断值
+ * @returns {boolean}
+ */
+export function isNote(value) {
+  try {
+    validateNote(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 创建新笔记。自动规范化标题、正文可选字段、标签与时间戳。
+ * @param {{ title: unknown, content?: unknown, tags?: unknown, id?: unknown, createdAt?: unknown, updatedAt?: unknown }} input
+ * @param {{ now?: string }} [options] 可选时间注入（用于确定性测试）
+ * @returns {{ id: string, title: string, content: string, tags: string[], createdAt: string, updatedAt: string }}
+ */
