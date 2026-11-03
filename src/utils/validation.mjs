@@ -80,3 +80,27 @@ export function assertPlainObject(value, name = 'value') {
  * @param {string} name 字段名称
  * @returns {unknown[]}
  */
+export function assertArray(value, name = 'value') {
+  if (!Array.isArray(value)) {
+    throw new ValidationError(`${name} 必须是数组`, 'INVALID_TYPE');
+  }
+  return value;
+}
+
+/**
+ * 校验值是否为非负安全整数。
+ * @param {unknown} value 待校验值
+ * @param {string} name 字段名称
+ * @param {{ min?: number, max?: number }} [options]
+ * @returns {number}
+ */
+export function assertSafeInteger(value, name = 'value', options = {}) {
+  const { min = 0, max = Number.MAX_SAFE_INTEGER } = options;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new ValidationError(`${name} 必须是安全整数`, 'INVALID_TYPE');
+  }
+  if (value < min || value > max) {
+    throw new RangeError(`${name} 必须在 ${min} 到 ${max} 之间`);
+  }
+  return value;
+}
