@@ -37,3 +37,29 @@ export function assertNonEmptyString(value, name = 'value', options = {}) {
   }
   return normalized;
 }
+
+/**
+ * 校验值是否为字符串（允许空字符串），并执行长度上限校验。
+ * @param {unknown} value 待校验值
+ * @param {string} name 字段名称
+ * @param {{ maxLength?: number, trim?: boolean }} [options]
+ * @returns {string}
+ */
+export function assertString(value, name = 'value', options = {}) {
+  const { maxLength = Infinity, trim = false } = options;
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${name} 必须是字符串`, 'INVALID_TYPE');
+  }
+  const normalized = trim ? value.trim() : value;
+  if (normalized.length > maxLength) {
+    throw new RangeError(`${name} 长度不能超过 ${maxLength}`);
+  }
+  return normalized;
+}
+
+/**
+ * 校验值是否为普通对象（非 null、非数组）。
+ * @param {unknown} value 待校验值
+ * @param {string} name 字段名称
+ * @returns {Record<string, unknown>}
+ */
