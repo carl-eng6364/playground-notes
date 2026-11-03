@@ -26,3 +26,45 @@ const MUTABLE_FIELDS = new Set(NOTE_MUTABLE_FIELDS);
  * @param {readonly string[]} allowed 允许字段列表
  * @param {string} label 对象描述
  */
+function assertNoUnknownFields(value, allowed, label) {
+  const allowedSet = new Set(allowed);
+  for (const key of Object.keys(value)) {
+    if (value[key] === undefined) continue;
+    if (!allowedSet.has(key)) {
+      throw new ValidationError(`${label} 包含未知字段: ${key}`, 'UNKNOWN_FIELD');
+    }
+  }
+}
+
+/**
+ * 按下述规范校验笔记对象并返回防御性副本：
+ * - id: `note_<16 位小写十六进制>`
+ * - title: 非空字符串，去首尾空白，最长 200 字符
+ * - content: 字符串，最长 100000 字符
+ * - tags: 规范化、去重的小写标签数组，最多 20 个
+ * - createdAt / updatedAt: ISO 8601 UTC 时间，且 updatedAt >= createdAt
+ *
+ * @param {unknown} value 待校验笔记
+ * @returns {{ id: string, title: string, content: string, tags: string[], createdAt: string, updatedAt: string }}
+ */
+export function validateNote(value) {
+  const raw = assertPlainObject(value, 'note');
+  assertNoUnknownFields(raw, NOTE_FIELDS, 'note');
+
+  const id = assertId(raw.id, 'note.id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
+  const title = assertNonEmptyString(raw.title, 'note.title', {
+    maxLength: NOTE_FIELD_LIMITS.titleMaxLength,
+  });
+  const content = assertString(raw.content, 'note.content', {
+    maxLength: NOTE_FIELD_LIMITS.contentMaxLength,
+  });
+  const tags = validateTags(raw.tags, 'note.tags');
+  const createdAt = normalizeIsoTimestamp(raw.createdAt, 'note.createdAt');
+  const updatedAt = normalizeIsoTimestamp(raw.updatedAt, 'note.updatedAt');
+
+  if (Date.parse(updatedAt) < Date.parse(createdAt)) {
+    throw new RangeError('note.updatedAt 不能早于 note.createdAt');
+  }
+
+  return { id, title, content, tags, createdAt, updatedAt };
+}
