@@ -124,3 +124,39 @@ export function createNote(input, options = {}) {
  * @param {{ now?: string }} [options] 可选时间注入
  * @returns {{ id: string, title: string, content: string, tags: string[], createdAt: string, updatedAt: string }}
  */
+export function updateNote(note, patch, options = {}) {
+  const current = validateNote(note);
+  const changes = assertPlainObject(patch, 'patch');
+  assertNoUnknownFields(changes, NOTE_MUTABLE_FIELDS, 'patch');
+
+  const timestamp = options?.now === undefined ? nowIso() : normalizeIsoTimestamp(options.now, 'options.now');
+  const next = {
+    ...current,
+    updatedAt: Date.parse(timestamp) < Date.parse(current.createdAt) ? current.updatedAt : timestamp,
+  };
+
+  if (changes.title !== undefined) {
+    next.title = assertNonEmptyString(changes.title, 'patch.title', {
+      maxLength: NOTE_FIELD_LIMITS.titleMaxLength,
+    });
+  }
+  if (changes.content !== undefined) {
+    next.content = assertString(changes.content, 'patch.content', {
+      maxLength: NOTE_FIELD_LIMITS.contentMaxLength,
+    });
+  }
+  if (changes.tags !== undefined) {
+    next.tags = normalizeTags(changes.tags, 'patch.tags');
+  }
+
+  return validateNote(next);
+}
+
+/**
+ * 返回笔记的防御性副本。
+ * @param {unknown} note 原笔记
+ */
+export function cloneNote(note) {
+  const valid = validateNote(note);
+  return { ...valid, tags: [...valid.tags] };
+}
