@@ -61,3 +61,26 @@ test('normalizeTag 与 normalizeTags 规范化并去重', () => {
   assert.throws(() => normalizeTags('not-array'), TypeError);
   assert.throws(() => normalizeTags([null]), TypeError);
 });
+
+test('createNote 自动填充 ID、时间戳与默认字段', () => {
+  const note = createNote({ title: '  第一条  ', tags: [' Node22 ', 'node22'] }, { now: NOW });
+  assert.match(note.id, /^note_[0-9a-f]{16}$/);
+  assert.equal(note.title, '第一条');
+  assert.equal(note.content, '');
+  assert.deepEqual(note.tags, ['node22']);
+  assert.equal(note.createdAt, NOW);
+  assert.equal(note.updatedAt, NOW);
+  assert.equal(isNote(note), true);
+});
+
+test('createNote 拒绝非法输入与未知字段', () => {
+  assert.throws(() => createNote(null), TypeError);
+  assert.throws(() => createNote({}), TypeError);
+  assert.throws(() => createNote({ title: '   ' }), ValidationError);
+  assert.throws(() => createNote({ title: 'a', extra: 1 }), ValidationError);
+  assert.throws(() => createNote({ title: 'a'.repeat(201) }), RangeError);
+  assert.throws(() => createNote({ title: 'a', content: 'x'.repeat(100_001) }), RangeError);
+  assert.throws(() => createNote({ title: 'a', tags: ['bad!'] }), ValidationError);
+  assert.throws(() => createNote({ title: 'a', id: 'wrong' }), ValidationError);
+  assert.throws(() => createNote({ title: 'a' }, { now: 'invalid' }), ValidationError);
+});
