@@ -89,3 +89,38 @@ export function isNote(value) {
  * @param {{ now?: string }} [options] 可选时间注入（用于确定性测试）
  * @returns {{ id: string, title: string, content: string, tags: string[], createdAt: string, updatedAt: string }}
  */
+export function createNote(input, options = {}) {
+  const raw = assertPlainObject(input, 'note input');
+  assertNoUnknownFields(raw, [...NOTE_FIELDS], 'note input');
+  if (raw.id === undefined || raw.createdAt === undefined || raw.updatedAt === undefined) {
+    assertPlainObject(options, 'options');
+  }
+
+  const timestamp = options?.now === undefined ? nowIso() : normalizeIsoTimestamp(options.now, 'options.now');
+  const id = raw.id === undefined
+    ? createId(NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH)
+    : assertId(raw.id, 'note.id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
+  const title = assertNonEmptyString(raw.title, 'note.title', {
+    maxLength: NOTE_FIELD_LIMITS.titleMaxLength,
+  });
+  const content = raw.content === undefined
+    ? ''
+    : assertString(raw.content, 'note.content', { maxLength: NOTE_FIELD_LIMITS.contentMaxLength });
+  const tags = raw.tags === undefined ? [] : normalizeTags(raw.tags, 'note.tags');
+  const createdAt = raw.createdAt === undefined
+    ? timestamp
+    : normalizeIsoTimestamp(raw.createdAt, 'note.createdAt');
+  const updatedAt = raw.updatedAt === undefined
+    ? createdAt
+    : normalizeIsoTimestamp(raw.updatedAt, 'note.updatedAt');
+
+  return validateNote({ id, title, content, tags, createdAt, updatedAt });
+}
+
+/**
+ * 以不可变方式更新笔记的可变字段，并推进 updatedAt。
+ * @param {unknown} note 原笔记
+ * @param {{ title?: unknown, content?: unknown, tags?: unknown }} patch 更新内容
+ * @param {{ now?: string }} [options] 可选时间注入
+ * @returns {{ id: string, title: string, content: string, tags: string[], createdAt: string, updatedAt: string }}
+ */
