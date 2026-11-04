@@ -1,0 +1,36 @@
+/** 笔记仓储层的错误类型。 */
+
+export class NoteRepositoryError extends Error {
+  /**
+   * @param {string} message 可读错误描述
+   * @param {string} [code] 稳定错误码
+   * @param {{ cause?: unknown }} [options]
+   */
+  constructor(message, code = 'REPOSITORY_ERROR', options = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = 'NoteRepositoryError';
+    this.code = code;
+  }
+}
+
+export class NoteNotFoundError extends NoteRepositoryError {
+  /**
+   * @param {string} id 未找到的笔记 ID
+   */
+  constructor(id) {
+    super(`笔记不存在: ${id}`, 'NOTE_NOT_FOUND');
+    this.name = 'NoteNotFoundError';
+    this.id = id;
+  }
+}
+
+export class DuplicateNoteError extends NoteRepositoryError {
+  /**
+   * @param {string} id 重复的笔记 ID
+   */
+  constructor(id) {
+    super(`笔记 ID 已存在: ${id}`, 'DUPLICATE_NOTE_ID');
+    this.name = 'DuplicateNoteError';
+    this.id = id;
+  }
+}
