@@ -84,3 +84,46 @@ test('createNote 拒绝非法输入与未知字段', () => {
   assert.throws(() => createNote({ title: 'a', id: 'wrong' }), ValidationError);
   assert.throws(() => createNote({ title: 'a' }, { now: 'invalid' }), ValidationError);
 });
+
+test('validateNote 拒绝未知字段、非法时间与时间倒挂，返回防御性副本', () => {
+  const raw = noteInput({ tags: ['node22'] });
+  const valid = validateNote(raw);
+  assert.notEqual(valid, raw);
+  assert.notEqual(valid.tags, raw.tags);
+  raw.tags.push('mutated');
+  assert.deepEqual(valid.tags, ['node22']);
+  assert.equal(isNote(valid), true);
+
+  assert.throws(() => validateNote({ ...noteInput(), extra: true }), ValidationError);
+  assert.throws(() => validateNote({ ...noteInput(), updatedAt: '2026-11-06T00:00:00.000Z' }), RangeError);
+  assert.throws(() => validateNote({ ...noteInput(), createdAt: '2026-11-07T07:30:47+08:00' }), ValidationError);
+  assert.throws(() => validateNote({ ...noteInput(), title: ' ' }), ValidationError);
+  assert.throws(() => validateNote({ ...noteInput(), tags: ['NODE22'] }), ValidationError);
+  assert.equal(isNote({ ...noteInput(), extra: true }), false);
+  assert.equal(isNote([]), false);
+});
+
+test('updateNote 只修改允许字段并推进 updatedAt', () => {
+  const original = createNote({ title: '原', content: '旧', tags: ['a'] }, { now: NOW });
+  const updated = updateNote(original, { title: '新', tags: ['B', 'b'] }, { now: '2026-11-08T00:00:00Z' });
+  assert.equal(updated.title, '新');
+  assert.equal(updated.content, '旧');
+  assert.deepEqual(updated.tags, ['b']);
+  assert.equal(updated.updatedAt, '2026-11-08T00:00:00.000Z');
+  assert.equal(original.title, '原');
+  assert.equal(original.updatedAt, NOW);
+
+  const sameTime = updateNote(original, { content: '' }, { now: NOW });
+  assert.equal(sameTime.content, '');
+  assert.equal(sameTime.updatedAt, NOW);
+});
+
+test('updateNote 拒绝不可变字段、非法 patch 与早于 createdAt 的时间', () => {
+  const original = createNote({ title: '原' }, { now: NOW });
+  assert.throws(() => updateNote(original, { id: 'other' }), ValidationError);
+  assert.throws(() => updateNote(original, { createdAt: NOW }), ValidationError);
+  assert.throws(() => updateNote(original, []), TypeError);
+  assert.throws(() => updateNote(original, { title: '   ' }), ValidationError);
+  const earlier = updateNote(original, { title: '新' }, { now: '2020-01-01T00:00:00Z' });
+  assert.equal(earlier.updatedAt, NOW);
+});
