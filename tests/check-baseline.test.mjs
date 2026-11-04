@@ -51,6 +51,13 @@ test('完整的最小基线夹具通过校验且无错误', () => {
   }
 });
 
+test('新增模块边界与格式规范文档通过目录约定检查', () => {
+  assert.ok(REQUIRED_DOCS.includes(join('docs', 'repository-layout.md')));
+  const result = checkBaseline(DEFAULT_ROOT);
+  assert.equal(result.ok, true, result.errors.join('; '));
+  assert.ok(!result.warnings.some((item) => item.includes('空占位文件')));
+});
+
 test('缺少必需文档时报告明确错误', () => {
   const root = createFixture();
   try {
