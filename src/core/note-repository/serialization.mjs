@@ -1,0 +1,72 @@
+import { assertPlainObject, normalizeIsoTimestamp, nowIso, ValidationError } from '../../utils/index.mjs';
+import { serializeNotes, validateNotes } from '../note-model/index.mjs';
+import { NoteRepositoryError } from './errors.mjs';
+
+export const REPOSITORY_FORMAT_VERSION = 1;
+
+/**
+ * 将笔记数组包装为带版本号与导出时间的持久化快照对象。
+ * @param {unknown} notes 笔记数组
+ * @param {{ exportedAt?: string }} [options]
+ * @returns {{ version: number, exportedAt: string, notes: ReturnType<typeof validateNotes> }}
+ */
+export function createSnapshot(notes, options = {}) {
+  const raw = assertPlainObject(options, 'options');
+  for (const key of Object.keys(raw)) {
+    if (key !== 'exportedAt' && raw[key] !== undefined) {
+      throw new ValidationError(`options 包含未知字段: ${key}`, 'UNKNOWN_OPTION');
+    }
+  }
+  const exportedAt = raw.exportedAt === undefined
+    ? nowIso()
+    : normalizeIsoTimestamp(raw.exportedAt, 'options.exportedAt');
+  return {
+    version: REPOSITORY_FORMAT_VERSION,
+    exportedAt,
+    notes: validateNotes(notes),
+  };
+}
+
+/**
+ * 将笔记数组序列化为规范化持久化 JSON 文本。
+ * @param {unknown} notes 笔记数组
+ * @param {{ exportedAt?: string }} [options]
+ * @returns {string}
+ */
+export function serializeSnapshot(notes, options = {}) {
+  const snapshot = createSnapshot(notes, options);
+  const ordered = {
+    version: snapshot.version,
+    exportedAt: snapshot.exportedAt,
+    notes: JSON.parse(serializeNotes(snapshot.notes)),
+  };
+  return `${JSON.stringify(ordered)}\n`;
+}
+
+/**
+ * 解析持久化快照 JSON 文本或已解析对象，校验版本号与全部笔记。
+ * @param {unknown} input JSON 字符串或快照对象
+ * @returns {{ version: number, exportedAt: string, notes: ReturnType<typeof validateNotes> }}
+ */
+export function parseSnapshot(input) {
+  let raw = input;
+  if (typeof input === 'string') {
+    try {
+      raw = JSON.parse(input);
+    } catch (error) {
+      throw new NoteRepositoryError(`快照 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
+        cause: error,
+      });
+    }
+  }
+  const snapshot = assertPlainObject(raw, 'snapshot');
+  if (snapshot.version !== REPOSITORY_FORMAT_VERSION) {
+    throw new NoteRepositoryError(
+      `不支持的快照版本: ${String(snapshot.version)}（仅支持 ${REPOSITORY_FORMAT_VERSION}）`,
+      'UNSUPPORTED_VERSION',
+    );
+  }
+  const exportedAt = normalizeIsoTimestamp(snapshot.exportedAt, 'snapshot.exportedAt');
+  const notes = validateNotes(snapshot.notes);
+  return { version: REPOSITORY_FORMAT_VERSION, exportedAt, notes };
+}
