@@ -127,3 +127,33 @@ test('updateNote 拒绝不可变字段、非法 patch 与早于 createdAt 的时
   const earlier = updateNote(original, { title: '新' }, { now: '2020-01-01T00:00:00Z' });
   assert.equal(earlier.updatedAt, NOW);
 });
+
+test('cloneNote 深拷贝标签数组', () => {
+  const note = noteInput();
+  const copy = cloneNote(note);
+  assert.deepEqual(copy, note);
+  copy.tags.push('extra');
+  assert.deepEqual(note.tags, ['工程笔记', 'node22']);
+});
+
+test('serializeNote / parseNote 固定字段顺序并往返一致', () => {
+  const note = noteInput();
+  const json = serializeNote(note);
+  assert.deepEqual(Object.keys(JSON.parse(json)), [...NOTE_FIELDS].sort());
+  assert.deepEqual(parseNote(json), note);
+  assert.throws(() => parseNote('{'), ValidationError);
+  assert.throws(() => parseNote(123), ValidationError);
+  assert.throws(() => parseNote('{}'), ValidationError);
+});
+
+test('serializeNotes / parseNotes / validateNotes 校验数组与 ID 唯一性', () => {
+  const a = noteInput();
+  const b = noteInput({ id: createId(NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH), title: '第二条' });
+  const json = serializeNotes([a, b]);
+  assert.deepEqual(parseNotes(json), [a, b]);
+  assert.deepEqual(validateNotes([a, b]), [a, b]);
+  assert.throws(() => parseNotes('[]extra'), ValidationError);
+  assert.throws(() => validateNotes([a, a]), ValidationError);
+  assert.throws(() => validateNotes([a, 'bad']), ValidationError);
+  assert.throws(() => serializeNotes([a, {}]), ValidationError);
+});
