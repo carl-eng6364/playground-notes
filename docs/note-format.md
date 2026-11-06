@@ -45,3 +45,15 @@
 - 仅允许带 `Z` 后缀的 UTC 时间；不接受时区偏移（如 `+08:00`）或本地时间字符串。
 - 使用 `Date.UTC` 反向校验日历有效性，杜绝月份/日期溢出。
 
+## 5. 错误与边界约定
+
+| 场景 | 异常类型 | 错误码 |
+| --- | --- | --- |
+| 类型错误、空标题、非法标签、非法 ID、未知字段、非法时间戳 | `ValidationError`（`TypeError` 子类） | `INVALID_TYPE` / `EMPTY_STRING` / `INVALID_TAG` / `INVALID_ID` / `UNKNOWN_FIELD` / `INVALID_TIMESTAMP` 等 |
+| 标题/正文/标签/列表长度超限，`updatedAt < createdAt` | `RangeError` | — |
+| JSON 语法错误或非法结构 | `ValidationError` | `INVALID_JSON` / `INVALID_NOTE_LIST` / `INVALID_DATA` |
+| 快照版本不支持或 JSON 解析失败 | `NoteRepositoryError` | `UNSUPPORTED_VERSION` / `INVALID_JSON` |
+| 笔记不存在 / ID 冲突 | `NoteNotFoundError` / `DuplicateNoteError` | `NOTE_NOT_FOUND` / `DUPLICATE_NOTE_ID` |
+
+所有公开函数不静默吞错；仓储读取返回防御性副本，外部修改副本不会影响内部状态。
+
