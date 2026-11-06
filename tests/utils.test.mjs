@@ -34,3 +34,18 @@ test('assertNonEmptyString 裁剪空白并校验长度', () => {
   assert.throws(() => assertNonEmptyString('abc', 'name', { maxLength: 2 }), RangeError);
   assert.equal(assertNonEmptyString(' a ', 'name', { trim: false }), ' a ');
 });
+
+test('assertString 允许空字符串但拒绝非字符串与超长输入', () => {
+  assert.equal(assertString(''), '');
+  assert.equal(assertString(' x ', 'v', { trim: true }), 'x');
+  assert.throws(() => assertString(null), TypeError);
+  assert.throws(() => assertString('abcd', 'v', { maxLength: 3 }), RangeError);
+});
+
+test('assertPlainObject 拒绝数组、null、Date 与类实例', () => {
+  assert.deepEqual(assertPlainObject({ a: 1 }), { a: 1 });
+  assert.deepEqual(assertPlainObject(Object.create(null)), {});
+  for (const value of [null, undefined, [], 'str', 42, new Date(), new Map()]) {
+    assert.throws(() => assertPlainObject(value), TypeError);
+  }
+});
