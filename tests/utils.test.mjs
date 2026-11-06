@@ -49,3 +49,28 @@ test('assertPlainObject 拒绝数组、null、Date 与类实例', () => {
     assert.throws(() => assertPlainObject(value), TypeError);
   }
 });
+
+test('assertArray 与 assertSafeInteger 边界校验', () => {
+  assert.deepEqual(assertArray([1]), [1]);
+  assert.throws(() => assertArray({}), TypeError);
+  assert.equal(assertSafeInteger(0), 0);
+  assert.equal(assertSafeInteger(3, 'n', { min: 1, max: 5 }), 3);
+  assert.throws(() => assertSafeInteger(1.5), TypeError);
+  assert.throws(() => assertSafeInteger(Number.MAX_SAFE_INTEGER + 1), TypeError);
+  assert.throws(() => assertSafeInteger(6, 'n', { min: 1, max: 5 }), RangeError);
+});
+
+test('ID 工具生成、识别与校验', () => {
+  const id = createId('note', 8);
+  assert.match(id, /^note_[0-9a-f]{16}$/);
+  assert.notEqual(id, createId('note', 8));
+  assert.match(idPattern('note', 8), /^note_/);
+  assert.equal(isValidId(id, 'note', 8), true);
+  assert.equal(isValidId('note_ABCDEF0123456789', 'note', 8), false);
+  assert.equal(isValidId(null), false);
+  assert.equal(assertId(id, 'id', 'note', 8), id);
+  assert.throws(() => assertId('other_0123456789abcdef', 'id', 'note', 8), ValidationError);
+  assert.throws(() => createId('Note'), ValidationError);
+  assert.throws(() => createId('note', 0), RangeError);
+  assert.throws(() => createId('note', 33), RangeError);
+});
