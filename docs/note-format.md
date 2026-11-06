@@ -15,3 +15,21 @@
 | `createdAt` | `string` | 是 | ISO 8601 UTC，`YYYY-MM-DDTHH:mm:ss.sssZ` | 创建时间 |
 | `updatedAt` | `string` | 是 | 同上，且 `updatedAt >= createdAt` | 最后更新时间 |
 
+### 规范化规则
+
+- `title` 去除首尾空白后写入；空白标题抛出 `ValidationError`。
+- `tags` 中每个标签先去首尾空白并转小写，再按首次出现顺序去重；`validateNote` 要求输入标签已经处于规范形式（否则抛出 `ValidationError`）。
+- `createdAt` / `updatedAt` 接受不带毫秒的 `...Z` 形式，规范化时补 `.000`；非法日历日期（如 `2026-02-30`）被拒绝。
+- `updateNote` 仅允许修改 `title`、`content`、`tags`，自动推进 `updatedAt`；若注入的时间早于 `createdAt`，则保留原 `updatedAt`。
+
+### 字段常量
+
+公开常量定义在 `src/core/note-model/constants.mjs`：`NOTE_ID_PREFIX`、`NOTE_ID_BYTE_LENGTH`、`NOTE_FIELD_LIMITS`、`NOTE_FIELDS`、`NOTE_MUTABLE_FIELDS`、`TAG_PATTERN`。
+
+## 2. 标签（Tag）
+
+- 正则：`/^[\p{L}\p{N}_-]+$/u`（Unicode 字母、数字、下划线、连字符）。
+- 禁止空白、标点、表情符号与空标签。
+- 单标签最长 32 字符，列表最多 20 个；超出分别抛出 `RangeError`。
+- 示例合法标签：`工程笔记`、`node22`、`core-model`、`API_设计`（规范化后为 `api_设计`）。
+
