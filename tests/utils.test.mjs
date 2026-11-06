@@ -74,3 +74,17 @@ test('ID 工具生成、识别与校验', () => {
   assert.throws(() => createId('note', 0), RangeError);
   assert.throws(() => createId('note', 33), RangeError);
 });
+
+test('时间戳工具校验合法性与规范化毫秒', () => {
+  assert.match(nowIso(), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.equal(isIsoTimestamp('2026-11-07T07:30:47Z'), true);
+  assert.equal(isIsoTimestamp('2026-11-07T07:30:47.123Z'), true);
+  assert.equal(isIsoTimestamp('2026-11-07T07:30:47+08:00'), false);
+  assert.equal(isIsoTimestamp('2026-02-30T00:00:00Z'), false);
+  assert.equal(isIsoTimestamp('2026-13-01T00:00:00Z'), false);
+  assert.equal(isIsoTimestamp('2026-11-07 07:30:47'), false);
+  assert.equal(isIsoTimestamp(123), false);
+  assert.equal(normalizeIsoTimestamp('2026-11-07T07:30:47Z'), '2026-11-07T07:30:47.000Z');
+  assert.equal(normalizeIsoTimestamp('2026-11-07T07:30:47.5Z'), '2026-11-07T07:30:47.500Z');
+  assert.throws(() => normalizeIsoTimestamp('2026-02-30T00:00:00Z', 'createdAt'), ValidationError);
+});
