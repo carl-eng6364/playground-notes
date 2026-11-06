@@ -64,3 +64,51 @@ test('get / has / update / delete 对不存在或非法 ID 的处理', () => {
   assert.throws(() => repo.has(123), ValidationError);
   assert.throws(() => repo.delete(null), ValidationError);
 });
+
+test('update 仅允许可变字段且不修改原笔记对象', () => {
+  const repo = makeRepository();
+  const created = repo.create({ title: '原', content: '内容', tags: ['a'] }, { now: T1 });
+  const updated = repo.update(created.id, { title: '新', tags: ['B', 'b'] }, { now: T2 });
+  assert.equal(updated.title, '新');
+  assert.equal(updated.content, '内容');
+  assert.deepEqual(updated.tags, ['b']);
+  assert.equal(updated.updatedAt, T2);
+  assert.equal(repo.get(created.id).updatedAt, T2);
+
+  assert.throws(() => repo.update(created.id, { id: createId('note', 8) }), ValidationError);
+  assert.throws(() => repo.update(created.id, { createdAt: T2 }), ValidationError);
+  assert.throws(() => repo.update(created.id, []), ValidationError);
+  assert.throws(() => repo.update(created.id, { title: ' ' }), ValidationError);
+});
+
+test('delete 返回被删除副本并移除记录', () => {
+  const repo = makeRepository();
+  const created = repo.create({ title: '待删除' }, { now: T1 });
+  const deleted = repo.delete(created.id);
+  assert.equal(deleted.id, created.id);
+  assert.equal(repo.size, 0);
+  assert.equal(repo.has(created.id), false);
+  assert.throws(() => repo.delete(created.id), NoteNotFoundError);
+});
+
+test('list 按时间排序、支持标签与标题过滤且返回副本', () => {
+  const repo = makeRepository();
+  const b = repo.create({ title: 'Beta 笔记', tags: ['node22'] }, { now: T2 });
+  const a = repo.create({ title: 'Alpha 笔记', tags: ['node22', 'core'] }, { now: T1 });
+  const c = repo.create({ title: 'Gamma', tags: ['docs'] }, { now: T2 });
+
+  assert.deepEqual(repo.list().map((n) => n.id), [a.id, b.id, c.id]);
+  assert.deepEqual(repo.list({ tag: 'CORE' }).map((n) => n.id), [a.id]);
+  assert.deepEqual(repo.list({ titleContains: '笔记' }).map((n) => n.id), [a.id, b.id]);
+  assert.deepEqual(repo.list({ tag: 'node22', titleContains: 'alpha' }).map((n) => n.id), [a.id]);
+  assert.deepEqual(repo.list({ tag: 'missing' }), []);
+
+  const listed = repo.list();
+  listed[0].tags.push('mutated');
+  assert.deepEqual(repo.get(a.id).tags, ['node22', 'core']);
+
+  assert.throws(() => repo.list({ unknown: 1 }), ValidationError);
+  assert.throws(() => repo.list({ tag: 'bad tag' }), ValidationError);
+  assert.throws(() => repo.list({ titleContains: '' }), ValidationError);
+  assert.throws(() => repo.list(null), ValidationError);
+});
