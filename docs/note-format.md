@@ -33,3 +33,15 @@
 - 单标签最长 32 字符，列表最多 20 个；超出分别抛出 `RangeError`。
 - 示例合法标签：`工程笔记`、`node22`、`core-model`、`API_设计`（规范化后为 `api_设计`）。
 
+## 3. ID 规则
+
+- 通用工具 `src/utils/ids.mjs` 提供 `createId(prefix, byteLength)`，返回 `${prefix}_${随机十六进制}`，默认 `id_<16 位十六进制>`。
+- 笔记 ID 固定为 `createId('note', 8)`，匹配 `/^note_[0-9a-f]{16}$/`。
+- `assertId` 对非法类型或格式抛出 `ValidationError`（错误码 `INVALID_ID`）；仓储的 `get` / `update` / `delete` 对不存在的合法 ID 抛出 `NoteNotFoundError`。
+
+## 4. 时间戳
+
+- `src/utils/time.mjs` 提供 `nowIso()`、`isIsoTimestamp(value)` 与 `normalizeIsoTimestamp(value, name)`。
+- 仅允许带 `Z` 后缀的 UTC 时间；不接受时区偏移（如 `+08:00`）或本地时间字符串。
+- 使用 `Date.UTC` 反向校验日历有效性，杜绝月份/日期溢出。
+
