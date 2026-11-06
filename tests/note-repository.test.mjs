@@ -112,3 +112,63 @@ test('list 按时间排序、支持标签与标题过滤且返回副本', () => 
   assert.throws(() => repo.list({ titleContains: '' }), ValidationError);
   assert.throws(() => repo.list(null), ValidationError);
 });
+
+test('replaceAll 与 clear 整体替换数据并拒绝重复 ID / 非法数据', () => {
+  const repo = makeRepository();
+  const a = createNote({ title: 'A' }, { now: T1 });
+  const b = createNote({ title: 'B' }, { now: T2 });
+  repo.create({ title: '旧数据' }, { now: T1 });
+  repo.replaceAll([a, b]);
+  assert.equal(repo.size, 2);
+  assert.deepEqual(repo.list().map((n) => n.id), [a.id, b.id]);
+
+  repo.replaceAll(JSON.stringify([a]));
+  assert.deepEqual(repo.list().map((n) => n.id), [a.id]);
+
+  assert.throws(() => repo.replaceAll([a, a]), DuplicateNoteError);
+  assert.throws(() => repo.replaceAll([a, {}]), ValidationError);
+  assert.throws(() => repo.replaceAll('{bad'), (e) => e instanceof NoteRepositoryError && e.code === 'INVALID_DATA');
+  assert.throws(() => repo.replaceAll(null), ValidationError);
+  assert.deepEqual(repo.list().map((n) => n.id), [a.id]);
+
+  repo.clear();
+  assert.equal(repo.size, 0);
+});
+
+test('快照创建、序列化与解析往返一致', () => {
+  const notes = [
+    createNote({ id: 'note_0123456789abcdef', title: 'A', tags: ['core'] }, { now: T1 }),
+    createNote({ id: 'note_fedcba9876543210', title: 'B' }, { now: T2 }),
+  ];
+  const snapshot = createSnapshot(notes, { exportedAt: T2 });
+  assert.equal(snapshot.version, 1);
+  assert.equal(snapshot.exportedAt, T2);
+  assert.deepEqual(snapshot.notes, notes);
+
+  const json = serializeSnapshot(notes, { exportedAt: T2 });
+  assert.ok(json.endsWith('\n'));
+  assert.deepEqual(parseSnapshot(json), snapshot);
+  assert.deepEqual(parseSnapshot(snapshot), snapshot);
+
+  const repo = makeRepository();
+  repo.replaceAll(parseSnapshot(json).notes);
+  assert.equal(repo.size, 2);
+  assert.deepEqual(repo.list(), validateNotes(notes));
+});
+
+test('快照解析拒绝非法版本、非法时间与损坏 JSON', () => {
+  const notes = [createNote({ title: 'A' }, { now: T1 })];
+  assert.throws(() => parseSnapshot({ version: 99, exportedAt: T1, notes }), (e) =>
+    e instanceof NoteRepositoryError && e.code === 'UNSUPPORTED_VERSION');
+  assert.throws(() => parseSnapshot({ version: 1, exportedAt: 'bad', notes }), ValidationError);
+  assert.throws(() => parseSnapshot('{'), (e) =>
+    e instanceof NoteRepositoryError && e.code === 'INVALID_JSON');
+  assert.throws(() => parseSnapshot([]), ValidationError);
+  assert.throws(() => createSnapshot(notes, { exportedAt: 'bad' }), ValidationError);
+  assert.throws(() => createSnapshot(notes, { extra: 1 }), ValidationError);
+});
+
+test('NoteNotFoundError 与 DuplicateNoteError 属于 NoteRepositoryError', () => {
+  assert.ok(new NoteNotFoundError('note_0123456789abcdef') instanceof NoteRepositoryError);
+  assert.ok(new DuplicateNoteError('note_0123456789abcdef') instanceof NoteRepositoryError);
+});
