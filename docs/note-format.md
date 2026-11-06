@@ -57,3 +57,29 @@
 
 所有公开函数不静默吞错；仓储读取返回防御性副本，外部修改副本不会影响内部状态。
 
+## 6. 序列化与快照格式
+
+- `serializeNote` 按固定字段顺序（字母序）输出单行 JSON；`parseNote` 解析并校验。
+- `serializeNotes` / `parseNotes` 处理笔记数组，并校验 ID 唯一性。
+- 持久化快照（`src/core/note-repository/serialization.mjs`）：
+
+```json
+{
+  "version": 1,
+  "exportedAt": "2026-11-07T07:30:47.000Z",
+  "notes": [
+    {
+      "id": "note_0123456789abcdef",
+      "title": "示例笔记",
+      "content": "正文内容",
+      "tags": ["工程笔记", "node22"],
+      "createdAt": "2026-11-07T07:30:47.000Z",
+      "updatedAt": "2026-11-07T07:30:47.000Z"
+    }
+  ]
+}
+```
+
+- `version` 当前固定为 `1`，不匹配抛出 `NoteRepositoryError`（`UNSUPPORTED_VERSION`）。
+- `exportedAt` 为规范 ISO UTC 时间；`notes` 为符合上述规范的笔记数组。
+- 结构化示例见 `examples/note-format-example.json`，可配合 `examples/note-model-demo.mjs` 验证。
