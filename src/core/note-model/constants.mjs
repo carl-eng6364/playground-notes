@@ -25,3 +25,6 @@ export const NOTE_MUTABLE_FIELDS = Object.freeze(['title', 'content', 'tags']);
 
 /** 标签允许的字符：Unicode 字母、数字、下划线与连字符。 */
 export const TAG_PATTERN = /^[\p{L}\p{N}_-]+$/u;
+
+/** 持久化文件读取大小上限（字节），防止超大文本导致内存耗尽。 */
+export const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;

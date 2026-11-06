@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { ValidationError } from './validation.mjs';
+import { ERROR_CODES } from '../errors/codes.mjs';
+import { ValidationError, validationRangeError } from './validation.mjs';
 
 /**
  * 生成带前缀的随机小写十六进制 ID。
@@ -9,7 +10,9 @@ import { ValidationError } from './validation.mjs';
  */
 export function createId(prefix = 'id', byteLength = 8) {
   if (typeof prefix !== 'string' || !/^[a-z][a-z0-9-]*$/.test(prefix)) {
-    throw new ValidationError('prefix 必须是小写字母开头的小写短横线字符串', 'INVALID_ID_PREFIX');
+    throw new ValidationError('prefix 必须是小写字母开头的小写短横线字符串', ERROR_CODES.INVALID_ID_PREFIX, {
+      field: 'prefix',
+    });
   }
   if (!Number.isSafeInteger(byteLength) || byteLength < 1 || byteLength > 32) {
     throw new RangeError('byteLength 必须是 1 到 32 之间的安全整数');
