@@ -9,12 +9,39 @@ export class ValidationError extends TypeError {
   /**
    * @param {string} message 可读错误描述
    * @param {string} [code] 稳定错误码
-   * @param {{ cause?: unknown }} [options] 原始错误选项
+   * @param {{ cause?: unknown, field?: string | null, details?: Record<string, unknown> }} [options]
    */
-  constructor(message, code = 'VALIDATION_ERROR', options = {}) {
+  constructor(message, code = ERROR_CODES.VALIDATION_ERROR, options = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'ValidationError';
-    this.code = code;
+    tagError(this, { code, field: options.field, details: options.details });
+  }
+}
+
+/**
+ * 为 RangeError 附加统一错误契约。
+ * @param {string} message 可读描述
+ * @param {string} code 稳定错误码
+ * @param {{ field?: string | null, details?: Record<string, unknown> }} [options]
+ * @returns {RangeError}
+ */
+export function validationRangeError(message, code, options = {}) {
+  return tagError(new RangeError(message), {
+    code,
+    field: options.field,
+    details: options.details,
+  });
+}
+
+/**
+ * 检查必填字段是否缺失（undefined / null）。
+ * @param {unknown} value 字段值
+ * @param {string} name 字段名称
+ * @returns {void}
+ */
+export function assertRequired(value, name) {
+  if (value === undefined || value === null) {
+    throw new ValidationError(`${name} 为必填字段`, ERROR_CODES.REQUIRED_FIELD, { field: name });
   }
 }
 
