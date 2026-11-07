@@ -6,6 +6,9 @@ import { validateNote } from './note.mjs';
 /** 按固定字段顺序序列化，保证输出稳定可比对。 */
 const FIELD_ORDER = [...NOTE_FIELDS].sort();
 
+/** 单个 JSON 文本与列表 JSON 文本的长度上限，防止超大文本耗尽内存。 */
+export const MAX_JSON_LENGTH = NOTE_FIELD_LIMITS.contentMaxLength * 2 + 65_536;
+
 /**
  * 将单条笔记序列化为规范化 JSON 字符串。
  * @param {unknown} note 待序列化笔记
@@ -21,9 +24,10 @@ export function serializeNote(note) {
 }
 
 /**
- * 解析单条笔记的 JSON 字符串并执行完整校验。
+ * 校验 JSON 字符串类型、非空性与长度上限后解析。
  * @param {unknown} json JSON 字符串
- * @returns {ReturnType<typeof validateNote>}
+ * @param {string} label 字段名称
+ * @returns {unknown}
  */
 export function parseNote(json) {
   if (typeof json !== 'string') {
