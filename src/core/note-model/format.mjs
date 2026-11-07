@@ -29,11 +29,23 @@ export function serializeNote(note) {
  * @param {string} label 字段名称
  * @returns {unknown}
  */
-export function parseNote(json) {
+function parseJsonText(json, label) {
+  assertRequired(json, label);
   if (typeof json !== 'string') {
-    throw new ValidationError('笔记 JSON 必须是字符串', 'INVALID_JSON_TYPE');
+    throw new ValidationError(`${label} 必须是字符串`, ERROR_CODES.INVALID_JSON_TYPE, {
+      field: label,
+    });
   }
-  let value;
+  if (json.trim().length === 0) {
+    throw new ValidationError(`${label} 不能为空`, ERROR_CODES.EMPTY_STRING, { field: label });
+  }
+  if (json.length > MAX_JSON_LENGTH) {
+    throw new ValidationError(
+      `${label} 长度不能超过 ${MAX_JSON_LENGTH} 字符`,
+      ERROR_CODES.MAX_LENGTH_EXCEEDED,
+      { field: label, details: { maxLength: MAX_JSON_LENGTH, actualLength: json.length } },
+    );
+  }
   try {
     value = JSON.parse(json);
   } catch (error) {
