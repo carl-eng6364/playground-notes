@@ -103,11 +103,11 @@ export function assertString(value, name = 'value', options = {}) {
  */
 export function assertPlainObject(value, name = 'value') {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ValidationError(`${name} 必须是普通对象`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是普通对象`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) {
-    throw new ValidationError(`${name} 必须是普通对象`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是普通对象`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   return /** @type {Record<string, unknown>} */ (value);
 }
@@ -120,7 +120,7 @@ export function assertPlainObject(value, name = 'value') {
  */
 export function assertArray(value, name = 'value') {
   if (!Array.isArray(value)) {
-    throw new ValidationError(`${name} 必须是数组`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是数组`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   return value;
 }
