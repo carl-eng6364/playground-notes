@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '../errors/codes.mjs';
 import { ValidationError } from './validation.mjs';
 
 const ISO_UTC_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z$/;
@@ -53,7 +54,8 @@ export function normalizeIsoTimestamp(value, name = 'timestamp') {
   if (!isIsoTimestamp(value)) {
     throw new ValidationError(
       `${name} 必须是合法的 ISO 8601 UTC 时间字符串（YYYY-MM-DDTHH:mm:ss[.sss]Z）`,
-      'INVALID_TIMESTAMP',
+      ERROR_CODES.INVALID_TIMESTAMP,
+      { field: name },
     );
   }
   const match = ISO_UTC_PATTERN.exec(value);
