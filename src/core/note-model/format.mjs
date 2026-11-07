@@ -1,5 +1,6 @@
-import { ValidationError, assertArray } from '../../utils/index.mjs';
-import { NOTE_FIELDS } from './constants.mjs';
+import { ValidationError, assertArray, assertRequired } from '../../utils/index.mjs';
+import { ERROR_CODES } from '../../errors/codes.mjs';
+import { NOTE_FIELDS, NOTE_FIELD_LIMITS } from './constants.mjs';
 import { validateNote } from './note.mjs';
 
 /** 按固定字段顺序序列化，保证输出稳定可比对。 */

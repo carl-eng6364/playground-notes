@@ -135,10 +135,13 @@ export function assertArray(value, name = 'value') {
 export function assertSafeInteger(value, name = 'value', options = {}) {
   const { min = 0, max = Number.MAX_SAFE_INTEGER } = options;
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
-    throw new ValidationError(`${name} 必须是安全整数`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是安全整数`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   if (value < min || value > max) {
-    throw new RangeError(`${name} 必须在 ${min} 到 ${max} 之间`);
+    throw validationRangeError(`${name} 必须在 ${min} 到 ${max} 之间`, ERROR_CODES.OUT_OF_RANGE, {
+      field: name,
+      details: { min, max, actual: value },
+    });
   }
   return value;
 }
