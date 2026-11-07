@@ -63,7 +63,11 @@ export function assertNonEmptyString(value, name = 'value', options = {}) {
     throw new ValidationError(`${name} 不能为空`, ERROR_CODES.EMPTY_STRING, { field: name });
   }
   if (normalized.length > maxLength) {
-    throw new RangeError(`${name} 长度不能超过 ${maxLength}`);
+    throw validationRangeError(
+      `${name} 长度不能超过 ${maxLength}`,
+      ERROR_CODES.MAX_LENGTH_EXCEEDED,
+      { field: name, details: { maxLength, actualLength: normalized.length } },
+    );
   }
   return normalized;
 }
@@ -78,11 +82,15 @@ export function assertNonEmptyString(value, name = 'value', options = {}) {
 export function assertString(value, name = 'value', options = {}) {
   const { maxLength = Infinity, trim = false } = options;
   if (typeof value !== 'string') {
-    throw new ValidationError(`${name} 必须是字符串`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是字符串`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   const normalized = trim ? value.trim() : value;
   if (normalized.length > maxLength) {
-    throw new RangeError(`${name} 长度不能超过 ${maxLength}`);
+    throw validationRangeError(
+      `${name} 长度不能超过 ${maxLength}`,
+      ERROR_CODES.MAX_LENGTH_EXCEEDED,
+      { field: name, details: { maxLength, actualLength: normalized.length } },
+    );
   }
   return normalized;
 }
