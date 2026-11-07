@@ -47,10 +47,11 @@ function parseJsonText(json, label) {
     );
   }
   try {
-    value = JSON.parse(json);
+    return JSON.parse(json);
   } catch (error) {
-    throw new ValidationError(`笔记 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
+    throw new ValidationError(`笔记 JSON 解析失败: ${error.message}`, ERROR_CODES.INVALID_JSON, {
       cause: error,
+      field: label,
     });
   }
   return validateNote(value);
