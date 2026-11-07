@@ -54,12 +54,13 @@ export function assertRequired(value, name) {
  */
 export function assertNonEmptyString(value, name = 'value', options = {}) {
   const { maxLength = Infinity, minLength = 1, trim = true } = options;
+  assertRequired(value, name);
   if (typeof value !== 'string') {
-    throw new ValidationError(`${name} 必须是字符串`, 'INVALID_TYPE');
+    throw new ValidationError(`${name} 必须是字符串`, ERROR_CODES.INVALID_TYPE, { field: name });
   }
   const normalized = trim ? value.trim() : value;
   if (normalized.length < minLength) {
-    throw new ValidationError(`${name} 不能为空`, 'EMPTY_STRING');
+    throw new ValidationError(`${name} 不能为空`, ERROR_CODES.EMPTY_STRING, { field: name });
   }
   if (normalized.length > maxLength) {
     throw new RangeError(`${name} 长度不能超过 ${maxLength}`);
