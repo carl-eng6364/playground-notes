@@ -67,7 +67,8 @@ export function assertId(value, name = 'id', prefix = 'id', byteLength = 8) {
   if (!isValidId(value, prefix, byteLength)) {
     throw new ValidationError(
       `${name} 必须匹配 ${idPattern(prefix, byteLength).source}`,
-      'INVALID_ID',
+      ERROR_CODES.INVALID_ID,
+      { field: name },
     );
   }
   return value;
