@@ -54,7 +54,15 @@ function parseJsonText(json, label) {
       field: label,
     });
   }
-  return validateNote(value);
+}
+
+/**
+ * 解析单条笔记的 JSON 字符串并执行完整校验。
+ * @param {unknown} json JSON 字符串
+ * @returns {ReturnType<typeof validateNote>}
+ */
+export function parseNote(json) {
+  return validateNote(parseJsonText(json, 'json'));
 }
 
 /**
@@ -68,8 +76,9 @@ export function serializeNotes(notes) {
     try {
       return serializeNote(note);
     } catch (error) {
-      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, 'INVALID_NOTE_LIST', {
+      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, ERROR_CODES.INVALID_NOTE_LIST, {
         cause: error,
+        field: `notes[${index}]`,
       });
     }
   }).join(',')}]`;
