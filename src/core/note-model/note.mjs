@@ -102,7 +102,11 @@ export function validateNote(value) {
   const updatedAt = normalizeIsoTimestamp(raw.updatedAt, 'note.updatedAt');
 
   if (Date.parse(updatedAt) < Date.parse(createdAt)) {
-    throw new RangeError('note.updatedAt 不能早于 note.createdAt');
+    throw validationRangeError(
+      'note.updatedAt 不能早于 note.createdAt',
+      ERROR_CODES.TIME_ORDER,
+      { field: 'note.updatedAt' },
+    );
   }
 
   return { id, title, content, tags, createdAt, updatedAt };
@@ -130,10 +134,9 @@ export function isNote(value) {
  */
 export function createNote(input, options = {}) {
   const raw = assertPlainObject(input, 'note input');
-  assertNoUnknownFields(raw, [...NOTE_FIELDS], 'note input');
-  if (raw.id === undefined || raw.createdAt === undefined || raw.updatedAt === undefined) {
-    assertPlainObject(options, 'options');
-  }
+  assertNoUnknownFields(raw, NOTE_FIELDS, 'note input');
+  assertRequiredFields(raw, CREATE_REQUIRED_FIELDS, 'note input');
+  assertPlainObject(options, 'options');
 
   const timestamp = options?.now === undefined ? nowIso() : normalizeIsoTimestamp(options.now, 'options.now');
   const id = raw.id === undefined
