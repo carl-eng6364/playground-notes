@@ -20,7 +20,8 @@ export function normalizeTag(value, name = 'tag') {
   if (!TAG_PATTERN.test(tag)) {
     throw new ValidationError(
       `${name} 只能包含字母、数字、下划线与连字符`,
-      'INVALID_TAG',
+      ERROR_CODES.INVALID_TAG,
+      { field: name },
     );
   }
   return tag;
@@ -48,7 +49,11 @@ export function isValidTag(value) {
 export function normalizeTags(value, name = 'tags') {
   const list = assertArray(value, name);
   if (list.length > NOTE_FIELD_LIMITS.maxTags) {
-    throw new RangeError(`${name} 数量不能超过 ${NOTE_FIELD_LIMITS.maxTags}`);
+    throw validationRangeError(
+      `${name} 数量不能超过 ${NOTE_FIELD_LIMITS.maxTags}`,
+      ERROR_CODES.MAX_TAGS_EXCEEDED,
+      { field: name, details: { maxTags: NOTE_FIELD_LIMITS.maxTags, actualTags: list.length } },
+    );
   }
   const seen = new Set();
   const result = [];
