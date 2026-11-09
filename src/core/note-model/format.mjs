@@ -97,12 +97,15 @@ export function validateNotes(value) {
     try {
       note = validateNote(item);
     } catch (error) {
-      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, 'INVALID_NOTE_LIST', {
+      throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, ERROR_CODES.INVALID_NOTE_LIST, {
         cause: error,
+        field: `notes[${index}]`,
       });
     }
     if (ids.has(note.id)) {
-      throw new ValidationError(`notes[${index}] 存在重复 ID: ${note.id}`, 'DUPLICATE_ID');
+      throw new ValidationError(`notes[${index}] 存在重复 ID: ${note.id}`, ERROR_CODES.DUPLICATE_ID, {
+        field: `notes[${index}].id`,
+      });
     }
     ids.add(note.id);
     return note;
