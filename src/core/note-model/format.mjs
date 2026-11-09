@@ -118,16 +118,5 @@ export function validateNotes(value) {
  * @returns {ReturnType<typeof validateNote>[]}
  */
 export function parseNotes(json) {
-  if (typeof json !== 'string') {
-    throw new ValidationError('笔记列表 JSON 必须是字符串', 'INVALID_JSON_TYPE');
-  }
-  let value;
-  try {
-    value = JSON.parse(json);
-  } catch (error) {
-    throw new ValidationError(`笔记列表 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
-      cause: error,
-    });
-  }
-  return validateNotes(value);
+  return validateNotes(parseJsonText(json, 'json'));
 }
