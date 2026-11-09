@@ -10,6 +10,7 @@ import {
   nowIso,
   normalizeIsoTimestamp,
 } from '../../utils/index.mjs';
+import { ERROR_CODES } from '../../errors/codes.mjs';
 import {
   NOTE_FIELDS,
   NOTE_FIELD_LIMITS,
@@ -21,6 +22,8 @@ import { normalizeTags, validateTags } from './tags.mjs';
 
 const ALLOWED_FIELDS = new Set(NOTE_FIELDS);
 const MUTABLE_FIELDS = new Set(NOTE_MUTABLE_FIELDS);
+const REQUIRED_NOTE_FIELDS = ['id', 'title', 'content', 'tags', 'createdAt', 'updatedAt'];
+const CREATE_REQUIRED_FIELDS = ['title'];
 
 /**
  * 校验对象不包含未知字段。
@@ -33,7 +36,9 @@ function assertNoUnknownFields(value, allowed, label) {
   for (const key of Object.keys(value)) {
     if (value[key] === undefined) continue;
     if (!allowedSet.has(key)) {
-      throw new ValidationError(`${label} 包含未知字段: ${key}`, 'UNKNOWN_FIELD');
+      throw new ValidationError(`${label} 包含未知字段: ${key}`, ERROR_CODES.UNKNOWN_FIELD, {
+        field: key,
+      });
     }
   }
 }
