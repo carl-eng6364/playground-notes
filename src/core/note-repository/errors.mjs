@@ -1,5 +1,9 @@
-/** 笔记仓储层的错误类型。 */
+import { ERROR_CODES } from '../../errors/codes.mjs';
+import { tagError } from '../../errors/app-error.mjs';
+import { assertId } from '../../utils/index.mjs';
+import { NOTE_ID_BYTE_LENGTH, NOTE_ID_PREFIX } from '../note-model/constants.mjs';
 
+/** 笔记仓储层的错误类型。 */
 export class NoteRepositoryError extends Error {
   /**
    * @param {string} message 可读错误描述
