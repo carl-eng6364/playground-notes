@@ -76,14 +76,17 @@ export function normalizeTags(value, name = 'tags') {
 export function validateTags(value, name = 'tags') {
   const normalized = normalizeTags(value, name);
   if (Array.isArray(value) && value.length !== normalized.length) {
-    throw new ValidationError(`${name} 不能包含重复标签`, 'DUPLICATE_TAG');
+    throw new ValidationError(`${name} 不能包含重复标签`, ERROR_CODES.DUPLICATE_TAG, {
+      field: name,
+    });
   }
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
       if (value[index] !== normalized[index]) {
         throw new ValidationError(
           `${name}[${index}] 必须是已规范化的小写标签`,
-          'UNNORMALIZED_TAG',
+          ERROR_CODES.UNNORMALIZED_TAG,
+          { field: `${name}[${index}]` },
         );
       }
     }
