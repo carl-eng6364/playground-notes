@@ -170,6 +170,8 @@ export function updateNote(note, patch, options = {}) {
   const current = validateNote(note);
   const changes = assertPlainObject(patch, 'patch');
   assertNoUnknownFields(changes, NOTE_MUTABLE_FIELDS, 'patch');
+  assertNonEmptyPatch(changes);
+  assertPlainObject(options, 'options');
 
   const timestamp = options?.now === undefined ? nowIso() : normalizeIsoTimestamp(options.now, 'options.now');
   const next = {

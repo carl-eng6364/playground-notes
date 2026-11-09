@@ -1,4 +1,10 @@
-import { assertArray, assertNonEmptyString, ValidationError } from '../../utils/index.mjs';
+import {
+  assertArray,
+  assertNonEmptyString,
+  validationRangeError,
+  ValidationError,
+} from '../../utils/index.mjs';
+import { ERROR_CODES } from '../../errors/codes.mjs';
 import { NOTE_FIELD_LIMITS, TAG_PATTERN } from './constants.mjs';
 
 /**
