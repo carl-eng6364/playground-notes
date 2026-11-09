@@ -44,6 +44,37 @@ function assertNoUnknownFields(value, allowed, label) {
 }
 
 /**
+ * 检查必填字段是否缺失，给出具体字段路径。
+ * @param {Record<string, unknown>} value 待校验对象
+ * @param {readonly string[]} required 必填字段列表
+ * @param {string} label 对象描述
+ */
+function assertRequiredFields(value, required, label) {
+  for (const key of required) {
+    if (value[key] === undefined || value[key] === null) {
+      throw new ValidationError(
+        `${label}.${key} 为必填字段`,
+        ERROR_CODES.REQUIRED_FIELD,
+        { field: `${label}.${key}` },
+      );
+    }
+  }
+}
+
+/**
+ * 校验 patch 至少包含一个有效变更字段。
+ * @param {Record<string, unknown>} changes 更新内容
+ */
+function assertNonEmptyPatch(changes) {
+  const hasChange = Object.keys(changes).some((key) => changes[key] !== undefined);
+  if (!hasChange) {
+    throw new ValidationError('patch 至少需要一个可变字段', ERROR_CODES.REQUIRED_FIELD, {
+      field: 'patch',
+    });
+  }
+}
+
+/**
  * 按下述规范校验笔记对象并返回防御性副本：
  * - id: `note_<16 位小写十六进制>`
  * - title: 非空字符串，去首尾空白，最长 200 字符
@@ -57,6 +88,7 @@ function assertNoUnknownFields(value, allowed, label) {
 export function validateNote(value) {
   const raw = assertPlainObject(value, 'note');
   assertNoUnknownFields(raw, NOTE_FIELDS, 'note');
+  assertRequiredFields(raw, REQUIRED_NOTE_FIELDS, 'note');
 
   const id = assertId(raw.id, 'note.id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
   const title = assertNonEmptyString(raw.title, 'note.title', {
