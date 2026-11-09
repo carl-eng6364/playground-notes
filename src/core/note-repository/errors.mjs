@@ -8,9 +8,9 @@ export class NoteRepositoryError extends Error {
   /**
    * @param {string} message 可读错误描述
    * @param {string} [code] 稳定错误码
-   * @param {{ cause?: unknown }} [options]
+   * @param {{ cause?: unknown, field?: string | null }} [options]
    */
-  constructor(message, code = 'REPOSITORY_ERROR', options = {}) {
+  constructor(message, code = ERROR_CODES.REPOSITORY_ERROR, options = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'NoteRepositoryError';
     this.code = code;
