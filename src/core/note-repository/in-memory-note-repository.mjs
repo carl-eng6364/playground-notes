@@ -1,7 +1,7 @@
 import {
-  assertId,
   assertNonEmptyString,
   assertPlainObject,
+  assertRequired,
   ValidationError,
 } from '../../utils/index.mjs';
 
