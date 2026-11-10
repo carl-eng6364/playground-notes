@@ -33,8 +33,35 @@ export class DuplicateNoteError extends NoteRepositoryError {
    * @param {string} id 重复的笔记 ID
    */
   constructor(id) {
-    super(`笔记 ID 已存在: ${id}`, 'DUPLICATE_NOTE_ID');
+    super(`笔记 ID 已存在: ${id}`, ERROR_CODES.DUPLICATE_NOTE_ID, { field: 'id' });
     this.name = 'DuplicateNoteError';
     this.id = id;
   }
+}
+
+/**
+ * 将任意错误归一化为仓储错误，保留统一错误码与字段路径，并清理内部路径。
+ * @param {unknown} error 原始错误
+ * @param {string} [fallbackCode] 无错误码时使用的错误码
+ * @returns {NoteRepositoryError}
+ */
+export function toRepositoryError(error, fallbackCode = ERROR_CODES.INVALID_DATA) {
+  if (error instanceof NoteRepositoryError) return error;
+  const code = error && typeof error === 'object' && typeof error.code === 'string'
+    ? error.code
+    : fallbackCode;
+  const field = error && typeof error === 'object' && typeof error.field === 'string'
+    ? error.field
+    : null;
+  const message = error instanceof Error ? error.message : String(error ?? '未知错误');
+  return new NoteRepositoryError(message, code, { cause: error, field });
+}
+
+/**
+ * 校验仓储方法接收的 ID；合法格式但不存在时由调用方抛出 NoteNotFoundError。
+ * @param {unknown} id 笔记 ID
+ * @returns {string}
+ */
+export function assertNoteId(id) {
+  return assertId(id, 'id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
 }
