@@ -13,7 +13,7 @@ export class NoteRepositoryError extends Error {
   constructor(message, code = ERROR_CODES.REPOSITORY_ERROR, options = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'NoteRepositoryError';
-    this.code = code;
+    tagError(this, { code, field: options.field });
   }
 }
 
@@ -22,7 +22,7 @@ export class NoteNotFoundError extends NoteRepositoryError {
    * @param {string} id 未找到的笔记 ID
    */
   constructor(id) {
-    super(`笔记不存在: ${id}`, 'NOTE_NOT_FOUND');
+    super(`笔记不存在: ${id}`, ERROR_CODES.NOTE_NOT_FOUND, { field: 'id' });
     this.name = 'NoteNotFoundError';
     this.id = id;
   }
