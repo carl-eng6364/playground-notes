@@ -4,10 +4,10 @@ import {
   assertRequired,
   ValidationError,
 } from '../../utils/index.mjs';
+import { ERROR_CODES } from '../../errors/codes.mjs';
 
 import {
-  NOTE_ID_BYTE_LENGTH,
-  NOTE_ID_PREFIX,
+  NOTE_FIELD_LIMITS,
   NOTE_MUTABLE_FIELDS,
   cloneNote,
   createNote,
