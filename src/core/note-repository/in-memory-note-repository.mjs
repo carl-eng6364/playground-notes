@@ -71,10 +71,10 @@ export class InMemoryNoteRepository {
   /**
    * 按 ID 获取笔记副本。
    * @param {unknown} id 笔记 ID
-   * @returns {ReturnType<typeof validateNote>}
+   * @returns {ReturnType<typeof validateNotes>[number]}
    */
   get(id) {
-    const validId = assertId(id, 'id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
+    const validId = assertNoteId(id);
     const note = this.#notes.get(validId);
     if (!note) {
       throw new NoteNotFoundError(validId);
