@@ -31,7 +31,9 @@ function assertQuery(query) {
   for (const key of Object.keys(raw)) {
     if (raw[key] === undefined) continue;
     if (key !== 'tag' && key !== 'titleContains') {
-      throw new ValidationError(`query 包含不支持的字段: ${key}`, 'UNKNOWN_QUERY_FIELD');
+      throw new ValidationError(`query 包含不支持的字段: ${key}`, ERROR_CODES.UNKNOWN_QUERY_FIELD, {
+        field: `query.${key}`,
+      });
     }
   }
   return {
@@ -55,7 +57,7 @@ export class InMemoryNoteRepository {
    * 新增笔记；若传入 id 已存在则抛出 DuplicateNoteError。
    * @param {unknown} input 创建笔记的输入
    * @param {{ now?: string }} [options]
-   * @returns {ReturnType<typeof validateNote>} 新增笔记的副本
+   * @returns {ReturnType<typeof validateNotes>[number]} 新增笔记的副本
    */
   create(input, options = {}) {
     const note = createNote(input, options);
