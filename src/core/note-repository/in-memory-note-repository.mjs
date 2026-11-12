@@ -105,7 +105,9 @@ export class InMemoryNoteRepository {
     for (const key of Object.keys(changes)) {
       if (changes[key] === undefined) continue;
       if (!MUTABLE_SET.has(key)) {
-        throw new ValidationError(`patch 包含不可更新字段: ${key}`, 'IMMUTABLE_FIELD');
+        throw new ValidationError(`patch 包含不可更新字段: ${key}`, ERROR_CODES.IMMUTABLE_FIELD, {
+          field: `patch.${key}`,
+        });
       }
     }
     const updated = updateNote(current, changes, options);
@@ -116,7 +118,7 @@ export class InMemoryNoteRepository {
   /**
    * 按 ID 删除笔记。
    * @param {unknown} id 笔记 ID
-   * @returns {ReturnType<typeof validateNote>} 被删除笔记的副本
+   * @returns {ReturnType<typeof validateNotes>[number]} 被删除笔记的副本
    */
   delete(id) {
     const current = this.get(id);
