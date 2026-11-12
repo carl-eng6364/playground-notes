@@ -129,14 +129,16 @@ export class InMemoryNoteRepository {
   /**
    * 列出所有笔记副本，按 createdAt 升序、相同时间按 ID 升序排列。
    * @param {{ tag?: unknown, titleContains?: unknown }} [query]
-   * @returns {ReturnType<typeof validateNote>[]}
+   * @returns {ReturnType<typeof validateNotes>}
    */
   list(query) {
     const { tag, titleContains } = assertQuery(query);
     const filterTag = tag === undefined ? null : normalizeTag(tag, 'query.tag');
     const filterTitle = titleContains === undefined
       ? null
-      : assertNonEmptyString(titleContains, 'query.titleContains', { maxLength: 200 }).toLowerCase();
+      : assertNonEmptyString(titleContains, 'query.titleContains', {
+        maxLength: NOTE_FIELD_LIMITS.titleMaxLength,
+      }).toLowerCase();
 
     const result = [...this.#notes.values()]
       .filter((note) => {
