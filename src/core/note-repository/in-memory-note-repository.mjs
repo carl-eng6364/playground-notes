@@ -162,9 +162,11 @@ export class InMemoryNoteRepository {
 
   /**
    * 从已校验的笔记数组整体替换当前内容，用于持久化数据加载。
-   * @param {unknown[]} notes 笔记数组或 JSON 字符串
+   * 校验失败时保留原有数据不变。
+   * @param {unknown[] | string} notes 笔记数组或 JSON 字符串
    */
   replaceAll(notes) {
+    assertRequired(notes, 'notes');
     let parsed = notes;
     if (typeof notes === 'string') {
       try {
