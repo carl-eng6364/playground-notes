@@ -88,7 +88,7 @@ export class InMemoryNoteRepository {
    * @returns {boolean}
    */
   has(id) {
-    const validId = assertId(id, 'id', NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH);
+    const validId = assertNoteId(id);
     return this.#notes.has(validId);
   }
 
@@ -97,7 +97,7 @@ export class InMemoryNoteRepository {
    * @param {unknown} id 笔记 ID
    * @param {Record<string, unknown>} patch 仅允许 title / content / tags
    * @param {{ now?: string }} [options]
-   * @returns {ReturnType<typeof validateNote>}
+   * @returns {ReturnType<typeof validateNotes>[number]}
    */
   update(id, patch, options = {}) {
     const current = this.get(id);
