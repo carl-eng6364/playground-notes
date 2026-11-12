@@ -13,9 +13,15 @@ import {
   createNote,
   normalizeTag,
   updateNote,
-  validateNote,
+  validateNotes,
 } from '../note-model/index.mjs';
-import { DuplicateNoteError, NoteNotFoundError, NoteRepositoryError } from './errors.mjs';
+import {
+  DuplicateNoteError,
+  NoteNotFoundError,
+  NoteRepositoryError,
+  assertNoteId,
+  toRepositoryError,
+} from './errors.mjs';
 
 const MUTABLE_SET = new Set(NOTE_MUTABLE_FIELDS);
 
