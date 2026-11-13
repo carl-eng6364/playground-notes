@@ -58,9 +58,18 @@ export function serializeSnapshot(notes, options = {}) {
  * @param {{ maxBytes?: number }} [options]
  * @returns {{ version: number, exportedAt: string, notes: ReturnType<typeof validateNotes> }}
  */
-export function parseSnapshot(input) {
+export function parseSnapshot(input, options = {}) {
+  const maxBytes = options.maxBytes === undefined ? MAX_SNAPSHOT_BYTES : options.maxBytes;
   let raw = input;
   if (typeof input === 'string') {
+    assertMaxBytes(Buffer.byteLength(input, 'utf8'), maxBytes, 'inputSize');
+    if (input.includes('\uFFFD')) {
+      throw new NoteRepositoryError(
+        '快照文本包含无效 UTF-8 字符',
+        ERROR_CODES.INVALID_ENCODING,
+        { field: 'snapshot' },
+      );
+    }
     try {
       raw = JSON.parse(input);
     } catch (error) {
