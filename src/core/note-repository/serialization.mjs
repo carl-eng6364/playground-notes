@@ -53,8 +53,9 @@ export function serializeSnapshot(notes, options = {}) {
 }
 
 /**
- * 解析持久化快照 JSON 文本或已解析对象，校验版本号与全部笔记。
+ * 解析持久化快照 JSON 文本或已解析对象，校验大小、编码、版本号与全部笔记。
  * @param {unknown} input JSON 字符串或快照对象
+ * @param {{ maxBytes?: number }} [options]
  * @returns {{ version: number, exportedAt: string, notes: ReturnType<typeof validateNotes> }}
  */
 export function parseSnapshot(input) {
