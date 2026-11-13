@@ -1,6 +1,13 @@
-import { assertPlainObject, normalizeIsoTimestamp, nowIso, ValidationError } from '../../utils/index.mjs';
-import { serializeNotes, validateNotes } from '../note-model/index.mjs';
-import { NoteRepositoryError } from './errors.mjs';
+import {
+  assertMaxBytes,
+  assertPlainObject,
+  normalizeIsoTimestamp,
+  nowIso,
+  ValidationError,
+} from '../../utils/index.mjs';
+import { ERROR_CODES } from '../../errors/codes.mjs';
+import { MAX_SNAPSHOT_BYTES, serializeNotes, validateNotes } from '../note-model/index.mjs';
+import { NoteRepositoryError, toRepositoryError } from './errors.mjs';
 
 export const REPOSITORY_FORMAT_VERSION = 1;
 
@@ -14,7 +21,9 @@ export function createSnapshot(notes, options = {}) {
   const raw = assertPlainObject(options, 'options');
   for (const key of Object.keys(raw)) {
     if (key !== 'exportedAt' && raw[key] !== undefined) {
-      throw new ValidationError(`options 包含未知字段: ${key}`, 'UNKNOWN_OPTION');
+      throw new ValidationError(`options 包含未知字段: ${key}`, ERROR_CODES.UNKNOWN_OPTION, {
+        field: `options.${key}`,
+      });
     }
   }
   const exportedAt = raw.exportedAt === undefined
