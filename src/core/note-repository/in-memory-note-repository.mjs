@@ -172,13 +172,8 @@ export class InMemoryNoteRepository {
       try {
         parsed = JSON.parse(notes);
       } catch (error) {
-        throw new NoteRepositoryError(`笔记数据 JSON 解析失败: ${error.message}`, 'INVALID_DATA', {
-          cause: error,
-        });
+        throw toRepositoryError(error, ERROR_CODES.INVALID_DATA);
       }
-    }
-    if (!Array.isArray(parsed)) {
-      throw new ValidationError('笔记数据必须是数组', 'INVALID_TYPE');
     }
     const next = new Map();
     for (let index = 0; index < parsed.length; index += 1) {
