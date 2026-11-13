@@ -176,15 +176,8 @@ export class InMemoryNoteRepository {
       }
     }
     const next = new Map();
-    for (let index = 0; index < parsed.length; index += 1) {
-      let note;
-      try {
-        note = validateNote(parsed[index]);
-      } catch (error) {
-        throw new ValidationError(`notes[${index}] 校验失败: ${error.message}`, 'INVALID_DATA', {
-          cause: error,
-        });
-      }
+    const valid = validateNotes(parsed);
+    for (const note of valid) {
       if (next.has(note.id)) {
         throw new DuplicateNoteError(note.id);
       }
