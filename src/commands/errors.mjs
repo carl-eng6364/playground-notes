@@ -13,3 +13,17 @@ export class CommandError extends AppError {
     this.name = 'CommandError';
   }
 }
+
+/** 未知命令名称错误。 */
+export class UnknownCommandError extends CommandError {
+  /**
+   * @param {unknown} name 未知命令名称
+   */
+  constructor(name) {
+    super(`未知命令: ${String(name)}`, ERROR_CODES.UNKNOWN_COMMAND, {
+      field: 'command',
+      details: { command: String(name) },
+    });
+    this.name = 'UnknownCommandError';
+  }
+}
