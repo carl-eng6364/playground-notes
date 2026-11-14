@@ -73,8 +73,9 @@ export function parseSnapshot(input, options = {}) {
     try {
       raw = JSON.parse(input);
     } catch (error) {
-      throw new NoteRepositoryError(`快照 JSON 解析失败: ${error.message}`, 'INVALID_JSON', {
+      throw new NoteRepositoryError(`快照 JSON 解析失败: ${error.message}`, ERROR_CODES.INVALID_JSON, {
         cause: error,
+        field: 'snapshot',
       });
     }
   }
