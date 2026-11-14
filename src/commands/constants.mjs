@@ -1,0 +1,13 @@
+/** 笔记命令层的统一常量。 */
+
+export const COMMAND_NAMES = Object.freeze([
+  'create',
+  'get',
+  'update',
+  'delete',
+  'list',
+  'search',
+  'filter',
+  'sort',
+  'count',
+]);
