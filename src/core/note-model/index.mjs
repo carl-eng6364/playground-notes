@@ -12,4 +12,11 @@ export { normalizeTag, isValidTag, normalizeTags, validateTags } from './tags.mj
 
 export { validateNote, isNote, createNote, updateNote, cloneNote } from './note.mjs';
 
-export { serializeNote, parseNote, serializeNotes, validateNotes, parseNotes } from './format.mjs';
+export {
+  MAX_JSON_LENGTH,
+  serializeNote,
+  parseNote,
+  serializeNotes,
+  validateNotes,
+  parseNotes,
+} from './format.mjs';
