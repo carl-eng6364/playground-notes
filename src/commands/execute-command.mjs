@@ -69,3 +69,19 @@ function assertPayload(payload, command) {
  * @param {unknown} value 单条笔记或分页结果
  * @returns {unknown}
  */
+function toSafeResult(value) {
+  if (Array.isArray(value)) return value.map(cloneNote);
+  if (value && typeof value === 'object' && Array.isArray(value.items)) {
+    return { ...value, items: value.items.map(cloneNote) };
+  }
+  if (value === null || value === undefined) return null;
+  return cloneNote(value);
+}
+
+/**
+ * 统一命令处理器：所有命令通过同一校验器与仓储执行，永不直接修改仓储内部 Map。
+ * @param {unknown} name 命令名称（支持别名）
+ * @param {unknown} payload 命令载荷（对象）
+ * @param {{ repository?: import('../core/note-repository/index.mjs').InMemoryNoteRepository, now?: string }} [context]
+ * @returns {{ command: string, data: unknown }}
+ */
