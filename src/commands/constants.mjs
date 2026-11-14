@@ -23,3 +23,15 @@ export const COMMAND_ALIASES = Object.freeze({
   ls: 'list',
   find: 'search',
 });
+
+/** 命令 payload 中允许传给查询流水线的字段。 */
+export const COMMAND_QUERY_FIELDS = Object.freeze([
+  'tag',
+  'titleContains',
+  'contentContains',
+  'text',
+  'sortBy',
+  'sortOrder',
+  'page',
+  'pageSize',
+]);
