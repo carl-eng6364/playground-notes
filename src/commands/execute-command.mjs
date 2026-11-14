@@ -85,3 +85,104 @@ function toSafeResult(value) {
  * @param {{ repository?: import('../core/note-repository/index.mjs').InMemoryNoteRepository, now?: string }} [context]
  * @returns {{ command: string, data: unknown }}
  */
+export function executeCommand(name, payload, context = {}) {
+  if (name === undefined || name === null || (typeof name === 'string' && name.trim().length === 0)) {
+    throw new CommandError('必须提供命令名称', ERROR_CODES.MISSING_COMMAND, { field: 'command' });
+  }
+  if (typeof name !== 'string') {
+    throw new CommandError('命令名称必须是字符串', ERROR_CODES.INVALID_TYPE, { field: 'command' });
+  }
+  const canonical = COMMAND_ALIASES[name.trim().toLowerCase()] ?? name.trim().toLowerCase();
+  if (!KNOWN_COMMANDS.has(canonical)) {
+    throw new UnknownCommandError(name);
+  }
+
+  const ctx = assertPlainObject(context, 'context');
+  const repo = ctx.repository;
+  if (repo === undefined || repo === null || typeof repo.list !== 'function') {
+    throw new CommandError('context.repository 必须是笔记仓储实例', ERROR_CODES.INVALID_COMMAND_PAYLOAD, {
+      field: 'context.repository',
+    });
+  }
+  const options = ctx.now === undefined ? {} : { now: ctx.now };
+  const raw = assertPayload(payload, canonical);
+
+  try {
+    let data;
+    switch (canonical) {
+      case 'create': {
+        const input = stripQueryFields(raw);
+        // 创建载荷可直接携带查询同名字段作为笔记内容（如 titleContains 并非笔记字段，
+        // 因此仅保留合法笔记字段）。
+        data = toSafeResult(repo.create(input, options));
+        break;
+      }
+      case 'get': {
+        assertRequired(raw.id ?? raw.noteId, 'payload.id');
+        data = toSafeResult(repo.get(raw.id ?? raw.noteId));
+        break;
+      }
+      case 'update': {
+        assertRequired(raw.id ?? raw.noteId, 'payload.id');
+        const id = assertNoteId(raw.id ?? raw.noteId);
+        const patch = assertPlainObject(raw.patch ?? stripQueryFields({ ...raw, id: undefined }), 'payload.patch');
+        for (const key of Object.keys(patch)) {
+          if (patch[key] !== undefined && !MUTABLE_FIELDS.has(key)) {
+            throw new ValidationError(`patch 包含不可更新字段: ${key}`, ERROR_CODES.IMMUTABLE_FIELD, {
+              field: `payload.patch.${key}`,
+            });
+          }
+        }
+        data = toSafeResult(repo.update(id, patch, options));
+        break;
+      }
+      case 'delete': {
+        assertRequired(raw.id ?? raw.noteId, 'payload.id');
+        data = toSafeResult(repo.delete(raw.id ?? raw.noteId));
+        break;
+      }
+      case 'list': {
+        data = toSafeResult(repo.list(mergeQueryFields(raw)));
+        break;
+      }
+      case 'search': {
+        data = toSafeResult(repo.search(mergeQueryFields(raw)));
+        break;
+      }
+      case 'filter': {
+        data = toSafeResult(filterAndSortNotes(repo.list(), mergeQueryFields(raw)));
+        break;
+      }
+      case 'sort': {
+        const sortQuery = {
+          sortBy: raw.sortBy,
+          sortOrder: raw.sortOrder,
+          page: raw.page,
+          pageSize: raw.pageSize,
+        };
+        const all = sortNotes(repo.list(), sortQuery);
+        data = raw.page !== undefined || raw.pageSize !== undefined
+          ? toSafeResult(paginateNotes(all, sortQuery))
+          : toSafeResult(all);
+        break;
+      }
+      case 'count': {
+        const normalized = normalizeQuery(mergeQueryFields(raw));
+        data = {
+          total: repo.list().filter((note) => matchesQuery(note, normalized)).length,
+          query: normalized,
+        };
+        break;
+      }
+      default:
+        throw new UnknownCommandError(name);
+    }
+    return { command: canonical, data };
+  } catch (error) {
+    if (isAppError(error)) throw error;
+    throw new CommandError(error instanceof Error ? error.message : String(error), ERROR_CODES.INVALID_COMMAND_PAYLOAD, {
+      cause: error,
+      field: 'payload',
+    });
+  }
+}
