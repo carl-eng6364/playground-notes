@@ -99,6 +99,16 @@ export function parseSnapshot(input, options = {}) {
       { field: 'snapshot.version' },
     );
   }
+  if (snapshot.exportedAt === undefined || snapshot.exportedAt === null) {
+    throw new NoteRepositoryError('快照缺少 exportedAt 字段', ERROR_CODES.REQUIRED_FIELD, {
+      field: 'snapshot.exportedAt',
+    });
+  }
+  if (snapshot.notes === undefined || snapshot.notes === null) {
+    throw new NoteRepositoryError('快照缺少 notes 字段', ERROR_CODES.REQUIRED_FIELD, {
+      field: 'snapshot.notes',
+    });
+  }
   const exportedAt = normalizeIsoTimestamp(snapshot.exportedAt, 'snapshot.exportedAt');
   const notes = validateNotes(snapshot.notes);
   return { version: REPOSITORY_FORMAT_VERSION, exportedAt, notes };
