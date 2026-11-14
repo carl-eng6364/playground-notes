@@ -80,10 +80,23 @@ export function parseSnapshot(input, options = {}) {
     }
   }
   const snapshot = assertPlainObject(raw, 'snapshot');
+  for (const key of Object.keys(snapshot)) {
+    if (key !== 'version' && key !== 'exportedAt' && key !== 'notes') {
+      throw new ValidationError(`snapshot 包含未知字段: ${key}`, ERROR_CODES.UNKNOWN_FIELD, {
+        field: `snapshot.${key}`,
+      });
+    }
+  }
+  if (snapshot.version === undefined || snapshot.version === null) {
+    throw new NoteRepositoryError('快照缺少 version 字段', ERROR_CODES.REQUIRED_FIELD, {
+      field: 'snapshot.version',
+    });
+  }
   if (snapshot.version !== REPOSITORY_FORMAT_VERSION) {
     throw new NoteRepositoryError(
       `不支持的快照版本: ${String(snapshot.version)}（仅支持 ${REPOSITORY_FORMAT_VERSION}）`,
-      'UNSUPPORTED_VERSION',
+      ERROR_CODES.UNSUPPORTED_VERSION,
+      { field: 'snapshot.version' },
     );
   }
   const exportedAt = normalizeIsoTimestamp(snapshot.exportedAt, 'snapshot.exportedAt');
