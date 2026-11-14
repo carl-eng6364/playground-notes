@@ -39,3 +39,33 @@ function mergeQueryFields(source, base = {}) {
   }
   return query;
 }
+
+/**
+ * 从 payload 中剥离查询字段，返回剩余数据字段。
+ * @param {Record<string, unknown>} payload 命令载荷
+ * @returns {Record<string, unknown>}
+ */
+function stripQueryFields(payload) {
+  const data = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (!ALLOWED_QUERY_FIELDS.has(key) && value !== undefined) data[key] = value;
+  }
+  return data;
+}
+
+/**
+ * 校验命令载荷对象。
+ * @param {unknown} payload 命令载荷
+ * @param {string} command 命令名称
+ * @returns {Record<string, unknown>}
+ */
+function assertPayload(payload, command) {
+  if (payload === undefined || payload === null) return {};
+  return assertPlainObject(payload, `${command} payload`);
+}
+
+/**
+ * 校验命令结果中涉及的笔记并生成防御性副本。
+ * @param {unknown} value 单条笔记或分页结果
+ * @returns {unknown}
+ */
