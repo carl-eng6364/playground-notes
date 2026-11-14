@@ -11,3 +11,15 @@ export const COMMAND_NAMES = Object.freeze([
   'sort',
   'count',
 ]);
+
+export const COMMAND_ALIASES = Object.freeze({
+  add: 'create',
+  new: 'create',
+  read: 'get',
+  show: 'get',
+  edit: 'update',
+  remove: 'delete',
+  rm: 'delete',
+  ls: 'list',
+  find: 'search',
+});
