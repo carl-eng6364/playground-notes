@@ -54,3 +54,18 @@ function optionalSearchText(value, field) {
   }
   return foldText(trimmed);
 }
+
+/**
+ * 校验并规范化查询条件，返回仅含有效字段的普通对象。
+ * @param {unknown} query 查询对象；undefined / null 视为空查询
+ * @returns {{
+ *   tag: string | null,
+ *   titleContains: string | null,
+ *   contentContains: string | null,
+ *   text: string | null,
+ *   sortBy: string,
+ *   sortOrder: string,
+ *   page: number,
+ *   pageSize: number
+ * }}
+ */
