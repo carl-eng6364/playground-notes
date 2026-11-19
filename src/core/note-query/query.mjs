@@ -145,3 +145,64 @@ export function normalizeQuery(query) {
  * @param {ReturnType<typeof normalizeQuery>} query 规范化查询
  * @returns {boolean}
  */
+export function matchesQuery(note, query) {
+  if (query.tag !== null && !note.tags.includes(query.tag)) return false;
+  if (query.titleContains !== null && !foldText(note.title).includes(query.titleContains)) {
+    return false;
+  }
+  if (query.contentContains !== null && !foldText(note.content).includes(query.contentContains)) {
+    return false;
+  }
+  if (query.text !== null) {
+    const haystack = foldText([note.title, note.content, ...note.tags].join('\n'));
+    if (!haystack.includes(query.text)) return false;
+  }
+  return true;
+}
+
+/**
+ * 比较两个字符串：先按 Unicode 基本权重排序，再以码点保证严格全序。
+ * @param {string} a 左侧字符串
+ * @param {string} b 右侧字符串
+ * @returns {number}
+ */
+function compareStrings(a, b) {
+  const collated = COLLATOR.compare(a, b);
+  if (collated !== 0) return collated;
+  const left = foldText(a);
+  const right = foldText(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/**
+ * 根据 sortBy / sortOrder 比较两条笔记，始终以 id 升序作为末级稳定次序。
+ * @param {unknown} a 左侧笔记
+ * @param {unknown} b 右侧笔记
+ * @param {{ sortBy?: string, sortOrder?: string }} [options]
+ * @returns {number}
+ */
+export function compareNotes(a, b, options = {}) {
+  const sortBy = options.sortBy ?? DEFAULT_SORT_BY;
+  const sortOrder = options.sortOrder ?? DEFAULT_SORT_ORDER;
+  const direction = sortOrder === 'desc' ? -1 : 1;
+  const primary = compareStrings(String(a[sortBy]), String(b[sortBy]));
+  if (primary !== 0) return primary * direction;
+  return compareStrings(a.id, b.id);
+}
+
+/**
+ * 对笔记数组执行不可变排序，返回新数组。
+ * @param {readonly unknown[]} notes 笔记数组
+ * @param {{ sortBy?: string, sortOrder?: string }} [options]
+ * @returns {unknown[]}
+ */
+export function sortNotes(notes, options = {}) {
+  return [...notes].sort((a, b) => compareNotes(a, b, options));
+}
+
+/**
+ * 计算分页切片元数据；page 超出总页数时返回空 items 而非错误。
+ * @param {readonly unknown[]} items 已排序的条目
+ * @param {{ page?: number, pageSize?: number }} [options]
+ * @returns {{ items: unknown[], total: number, page: number, pageSize: number, totalPages: number, hasMore: boolean }}
+ */
