@@ -206,3 +206,52 @@ export function sortNotes(notes, options = {}) {
  * @param {{ page?: number, pageSize?: number }} [options]
  * @returns {{ items: unknown[], total: number, page: number, pageSize: number, totalPages: number, hasMore: boolean }}
  */
+export function paginateNotes(items, options = {}) {
+  const page = options.page === undefined
+    ? DEFAULT_PAGE
+    : assertSafeInteger(options.page, 'page', { min: 1, max: Number.MAX_SAFE_INTEGER });
+  const pageSize = options.pageSize === undefined
+    ? DEFAULT_PAGE_SIZE
+    : assertSafeInteger(options.pageSize, 'pageSize', { min: 1, max: MAX_PAGE_SIZE });
+  const total = items.length;
+  const totalPages = Math.ceil(total / pageSize);
+  const start = (page - 1) * pageSize;
+  const slice = start >= total ? [] : items.slice(start, start + pageSize);
+  return {
+    items: [...slice],
+    total,
+    page,
+    pageSize,
+    totalPages,
+    hasMore: page < totalPages,
+  };
+}
+
+/**
+ * 对笔记数组执行查询、筛选、排序与分页的完整流水线。
+ * @param {readonly unknown[]} notes 笔记数组
+ * @param {unknown} query 查询条件
+ * @returns {{ items: unknown[], total: number, page: number, pageSize: number, totalPages: number, hasMore: boolean }}
+ */
+export function searchNotes(notes, query) {
+  const normalized = normalizeQuery(query);
+  const matched = sortNotes(
+    notes.filter((note) => matchesQuery(note, normalized)),
+    normalized,
+  );
+  return paginateNotes(matched, normalized);
+}
+
+/**
+ * 仅筛选与排序，不分页，用于 list 全量返回场景。
+ * @param {readonly unknown[]} notes 笔记数组
+ * @param {unknown} query 查询条件
+ * @returns {unknown[]}
+ */
+export function filterAndSortNotes(notes, query) {
+  const normalized = normalizeQuery(query);
+  return sortNotes(
+    notes.filter((note) => matchesQuery(note, normalized)),
+    normalized,
+  );
+}
