@@ -121,9 +121,11 @@ export class InMemoryNoteRepository {
   }
 
   /**
-   * 列出所有笔记副本，按 createdAt 升序、相同时间按 ID 升序排列。
-   * @param {{ tag?: unknown, titleContains?: unknown }} [query]
-   * @returns {ReturnType<typeof validateNotes>}
+   * 列出笔记副本，按 createdAt 升序、相同时间按 ID 升序排列。
+   * 支持 tag / titleContains / contentContains / text / sortBy / sortOrder；
+   * 若传入 page / pageSize 则执行分页并返回完整分页结果。
+   * @param {unknown} [query]
+   * @returns {ReturnType<typeof validateNotes> | ReturnType<typeof paginateNotes>}
    */
   list(query) {
     const { tag, titleContains } = assertQuery(query);
