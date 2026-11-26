@@ -128,25 +128,49 @@ export class InMemoryNoteRepository {
    * @returns {ReturnType<typeof validateNotes> | ReturnType<typeof paginateNotes>}
    */
   list(query) {
-    const { tag, titleContains } = assertQuery(query);
-    const filterTag = tag === undefined ? null : normalizeTag(tag, 'query.tag');
-    const filterTitle = titleContains === undefined
-      ? null
-      : assertNonEmptyString(titleContains, 'query.titleContains', {
-        maxLength: NOTE_FIELD_LIMITS.titleMaxLength,
-      }).toLowerCase();
+    if (query !== undefined && query !== null) {
+      const raw = assertPlainObject(query, 'query');
+      for (const key of Object.keys(raw)) {
+        if (raw[key] === undefined || LEGACY_LIST_FIELDS.has(key)) continue;
+        if (key !== 'page' && key !== 'pageSize') {
+          throw new ValidationError(`query 包含不支持的字段: ${key}`, ERROR_CODES.UNKNOWN_QUERY_FIELD, {
+            field: `query.${key}`,
+          });
+        }
+      }
+      if (raw.page !== undefined || raw.pageSize !== undefined) {
+        return cloneResult(searchNotes([...this.#notes.values()], query));
+      }
+    }
+    return cloneResult(filterAndSortNotes([...this.#notes.values()], query));
+  }
 
-    const result = [...this.#notes.values()]
-      .filter((note) => {
-        if (filterTag !== null && !note.tags.includes(filterTag)) return false;
-        if (filterTitle !== null && !note.title.toLowerCase().includes(filterTitle)) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        const byTime = a.createdAt.localeCompare(b.createdAt);
-        return byTime !== 0 ? byTime : a.id.localeCompare(b.id);
-      });
-    return result.map((note) => cloneNote(note));
+  /**
+   * 搜索笔记并返回分页结果，支持全部查询字段。
+   * @param {unknown} [query]
+   * @returns {{ items: ReturnType<typeof validateNotes>, total: number, page: number, pageSize: number, totalPages: number, hasMore: boolean }}
+   */
+  search(query) {
+    return cloneResult(searchNotes([...this.#notes.values()], query));
+  }
+
+  /**
+   * 按完整查询条件筛选并排序，返回全量笔记数组。
+   * @param {unknown} [query]
+   * @returns {ReturnType<typeof validateNotes>}
+   */
+  find(query) {
+    return cloneResult(filterAndSortNotes([...this.#notes.values()], query));
+  }
+
+  /**
+   * 按规范化查询条件获取匹配总数（不返回笔记内容）。
+   * @param {unknown} [query]
+   * @returns {number}
+   */
+  count(query) {
+    const normalized = normalizeQuery(query);
+    return [...this.#notes.values()].filter((note) => matchesQuery(note, normalized)).length;
   }
 
   /**
