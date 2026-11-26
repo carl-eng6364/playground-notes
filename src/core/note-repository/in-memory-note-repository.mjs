@@ -22,7 +22,6 @@ import {
 import {
   DuplicateNoteError,
   NoteNotFoundError,
-  NoteRepositoryError,
   assertNoteId,
   toRepositoryError,
 } from './errors.mjs';
