@@ -28,21 +28,12 @@ import {
 
 const MUTABLE_SET = new Set(NOTE_MUTABLE_FIELDS);
 
-function assertQuery(query) {
-  if (query === undefined) return {};
-  const raw = assertPlainObject(query, 'query');
-  for (const key of Object.keys(raw)) {
-    if (raw[key] === undefined) continue;
-    if (key !== 'tag' && key !== 'titleContains') {
-      throw new ValidationError(`query 包含不支持的字段: ${key}`, ERROR_CODES.UNKNOWN_QUERY_FIELD, {
-        field: `query.${key}`,
-      });
-    }
-  }
-  return {
-    tag: raw.tag,
-    titleContains: raw.titleContains,
-  };
+/** 兼容旧版 list 调用的精简查询字段（拒绝分页/排序字段）。 */
+const LEGACY_LIST_FIELDS = new Set(['tag', 'titleContains']);
+
+function cloneResult(result) {
+  if (Array.isArray(result)) return result.map((note) => cloneNote(note));
+  return { ...result, items: result.items.map((note) => cloneNote(note)) };
 }
 
 /**
