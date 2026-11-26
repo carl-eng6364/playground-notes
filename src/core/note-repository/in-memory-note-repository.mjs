@@ -9,7 +9,6 @@ import {
   NOTE_MUTABLE_FIELDS,
   cloneNote,
   createNote,
-  normalizeTag,
   updateNote,
   validateNotes,
 } from '../note-model/index.mjs';
