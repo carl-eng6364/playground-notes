@@ -13,6 +13,13 @@ import {
   validateNotes,
 } from '../note-model/index.mjs';
 import {
+  filterAndSortNotes,
+  matchesQuery,
+  normalizeQuery,
+  paginateNotes,
+  searchNotes,
+} from '../note-query/index.mjs';
+import {
   DuplicateNoteError,
   NoteNotFoundError,
   NoteRepositoryError,
