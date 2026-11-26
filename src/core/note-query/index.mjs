@@ -8,3 +8,14 @@ export {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
 } from './constants.mjs';
+
+export {
+  foldText,
+  normalizeQuery,
+  matchesQuery,
+  compareNotes,
+  sortNotes,
+  paginateNotes,
+  searchNotes,
+  filterAndSortNotes,
+} from './query.mjs';
