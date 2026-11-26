@@ -6,7 +6,6 @@ import {
 import { ERROR_CODES } from '../../errors/codes.mjs';
 
 import {
-  NOTE_FIELD_LIMITS,
   NOTE_MUTABLE_FIELDS,
   cloneNote,
   createNote,
