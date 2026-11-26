@@ -1,5 +1,4 @@
 import {
-  assertNonEmptyString,
   assertPlainObject,
   assertRequired,
   ValidationError,
