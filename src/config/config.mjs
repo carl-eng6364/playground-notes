@@ -44,3 +44,93 @@ function toConfigError(error, operation, field = 'config') {
  * @param {{ baseDir?: string }} [options]
  * @returns {Readonly<{ baseDir: string, dataFile: string, backupDir: string, configDir: string, configFile: string, allowedPaths: readonly string[], maxBytes: number, maxBackups: number, writeRetries: number, backupEnabled: boolean, rejectSymlinks: boolean }>}
  */
+export function validateConfig(input = {}, options = {}) {
+  const raw = input === undefined ? {} : assertPlainObject(input, 'config');
+  if (options !== undefined && options !== null) {
+    assertPlainObject(options, 'options');
+  }
+  for (const key of Object.keys(raw)) {
+    if (raw[key] === undefined) continue;
+    if (!KNOWN_KEYS.has(key)) {
+      throw new ConfigError(`配置包含未知字段: ${key}`, ERROR_CODES.UNKNOWN_FIELD, {
+        field: `config.${key}`,
+      });
+    }
+  }
+
+  const result = {};
+  for (const key of CONFIG_KEYS) {
+    const schema = CONFIG_SCHEMA[key];
+    const value = raw[key] === undefined ? schema.default : raw[key];
+    const field = `config.${key}`;
+    switch (schema.type) {
+      case 'relativePath':
+        result[key] = assertRelativeStoragePath(value, field);
+        break;
+      case 'pathSegment':
+        result[key] = assertBackupFileName(value, field);
+        break;
+      case 'relativePathList': {
+        if (!Array.isArray(value)) {
+          throw new ConfigError(`${field} 必须是字符串数组`, ERROR_CODES.INVALID_TYPE, { field });
+        }
+        if (value.length > CONFIG_LIMITS.MAX_ALLOWED_PATHS) {
+          throw new ConfigError(`${field} 条目数量超出上限 ${CONFIG_LIMITS.MAX_ALLOWED_PATHS}`, ERROR_CODES.MAX_LENGTH_EXCEEDED, {
+            field,
+            details: { maxLength: CONFIG_LIMITS.MAX_ALLOWED_PATHS, actualLength: value.length },
+          });
+        }
+        const normalized = value.map((entry, index) => assertAllowedPathEntry(entry, index));
+        if (new Set(normalized).size !== normalized.length) {
+          throw new ConfigError(`${field} 包含重复路径`, ERROR_CODES.UNKNOWN_FIELD, { field });
+        }
+        result[key] = Object.freeze(normalized);
+        break;
+      }
+      case 'integer': {
+        let validated;
+        try {
+          validated = assertSafeInteger(value, field, { min: schema.min, max: schema.max });
+        } catch (error) {
+          throw new ConfigError(error.message, error.code ?? ERROR_CODES.INVALID_CONFIG, {
+            cause: error,
+            field,
+            details: error.details,
+          });
+        }
+        result[key] = validated;
+        break;
+      }
+      case 'boolean':
+        if (typeof value !== 'boolean') {
+          throw new ConfigError(`${field} 必须是布尔值`, ERROR_CODES.INVALID_TYPE, { field });
+        }
+        result[key] = value;
+        break;
+      default:
+        throw new ConfigError(`${field} 缺少校验规则`, ERROR_CODES.INVALID_CONFIG, { field });
+    }
+  }
+
+  const dataFile = result.dataFile;
+  const allowed = result.allowedPaths.some((entry) =>
+    dataFile === entry || dataFile.startsWith(`${entry}/`));
+  if (!allowed) {
+    throw new ConfigError('config.dataFile 必须位于 config.allowedPaths 白名单内', ERROR_CODES.PATH_OUT_OF_BOUNDS, {
+      field: 'config.dataFile',
+      details: { allowedPaths: [...result.allowedPaths] },
+    });
+  }
+  const backupDir = result.backupDir;
+  const backupAllowed = result.allowedPaths.some((entry) =>
+    backupDir === entry || backupDir.startsWith(`${entry}/`) || entry.startsWith(`${backupDir}/`));
+  if (!backupAllowed) {
+    throw new ConfigError('config.backupDir 必须位于 config.allowedPaths 白名单内', ERROR_CODES.PATH_OUT_OF_BOUNDS, {
+      field: 'config.backupDir',
+      details: { allowedPaths: [...result.allowedPaths] },
+    });
+  }
+
+  const baseDir = resolve(options.baseDir === undefined ? process.cwd() : assertRelativeOrAbsoluteBase(options.baseDir));
+  return Object.freeze({ ...result, baseDir });
+}
