@@ -152,3 +152,55 @@ function assertRelativeOrAbsoluteBase(value) {
  * @param {{ baseDir?: string, configDir?: string, configFile?: string, required?: boolean }} [options]
  * @returns {ReturnType<typeof validateConfig>}
  */
+export function loadConfig(options = {}) {
+  const opts = assertPlainObject(options ?? {}, 'options');
+  const baseDir = resolve(opts.baseDir === undefined ? process.cwd() : assertRelativeOrAbsoluteBase(opts.baseDir));
+  const configDir = opts.configDir === undefined
+    ? DEFAULT_CONFIG.configDir
+    : assertRelativeStoragePath(opts.configDir, 'options.configDir');
+  const configFile = opts.configFile === undefined
+    ? DEFAULT_CONFIG.configFile
+    : assertBackupFileName(opts.configFile, 'options.configFile');
+  const configPath = resolve(baseDir, configDir, configFile);
+
+  // 确保配置路径本身不越界且可访问
+  assertWithinWhitelist(configPath, { rootDir: baseDir, allowedPaths: ['docs', 'config', 'NOTES.md'] }, 'options.configFile');
+
+  let text;
+  try {
+    text = readFileSync(configPath, 'utf8');
+  } catch (error) {
+    if (getNodeErrorCode(error) === 'ENOENT' || getNodeErrorCode(error) === 'ENOTDIR') {
+      if (opts.required === true) {
+        throw new ConfigError('配置文件不存在', ERROR_CODES.CONFIG_NOT_FOUND, {
+          cause: error,
+          field: 'config',
+          details: { category: 'not-found' },
+        });
+      }
+      return validateConfig({}, { baseDir });
+    }
+    throw toConfigError(error, '读取配置文件', 'config');
+  }
+
+  if (Buffer.byteLength(text, 'utf8') > CONFIG_LIMITS.MAX_MAX_BYTES) {
+    throw new ConfigError('配置文件超过大小上限', ERROR_CODES.FILE_TOO_LARGE, { field: 'config' });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new ConfigError('配置文件 JSON 解析失败', ERROR_CODES.INVALID_JSON, {
+      cause: error,
+      field: 'config',
+    });
+  }
+  return validateConfig(parsed, { baseDir });
+}
+
+/**
+ * 将配置写入指定文件（原子写入：临时文件 + 重命名）。
+ * @param {Record<string, unknown>} config 配置对象
+ * @param {{ baseDir?: string, configDir?: string, configFile?: string }} [options]
+ * @returns {string} 写入的绝对路径
+ */
