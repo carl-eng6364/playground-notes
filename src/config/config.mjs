@@ -134,3 +134,21 @@ export function validateConfig(input = {}, options = {}) {
   const baseDir = resolve(options.baseDir === undefined ? process.cwd() : assertRelativeOrAbsoluteBase(options.baseDir));
   return Object.freeze({ ...result, baseDir });
 }
+
+/**
+ * 校验 baseDir（允许绝对路径，必须是非空字符串）。
+ * @param {unknown} value 基础目录
+ * @returns {string}
+ */
+function assertRelativeOrAbsoluteBase(value) {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new ConfigError('baseDir 必须是非空字符串', ERROR_CODES.INVALID_TYPE, { field: 'baseDir' });
+  }
+  return value;
+}
+
+/**
+ * 从配置文件加载配置；文件不存在时返回默认配置。
+ * @param {{ baseDir?: string, configDir?: string, configFile?: string, required?: boolean }} [options]
+ * @returns {ReturnType<typeof validateConfig>}
+ */
