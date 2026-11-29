@@ -37,3 +37,18 @@ export const CONFIG_LIMITS = Object.freeze({
   MAX_PATH_LENGTH: 4096,
   MAX_SEGMENT_LENGTH: 255,
 });
+
+export const CONFIG_KEYS = Object.freeze(Object.keys(DEFAULT_CONFIG));
+
+export const CONFIG_SCHEMA = Object.freeze({
+  dataFile: { type: 'relativePath', default: DEFAULT_CONFIG.dataFile },
+  backupDir: { type: 'relativePath', default: DEFAULT_CONFIG.backupDir },
+  configDir: { type: 'relativePath', default: DEFAULT_CONFIG.configDir },
+  configFile: { type: 'pathSegment', default: DEFAULT_CONFIG.configFile },
+  allowedPaths: { type: 'relativePathList', default: DEFAULT_CONFIG.allowedPaths },
+  maxBytes: { type: 'integer', min: CONFIG_LIMITS.MIN_MAX_BYTES, max: CONFIG_LIMITS.MAX_MAX_BYTES, default: DEFAULT_CONFIG.maxBytes },
+  maxBackups: { type: 'integer', min: CONFIG_LIMITS.MIN_MAX_BACKUPS, max: CONFIG_LIMITS.MAX_MAX_BACKUPS, default: DEFAULT_CONFIG.maxBackups },
+  writeRetries: { type: 'integer', min: CONFIG_LIMITS.MIN_WRITE_RETRIES, max: CONFIG_LIMITS.MAX_WRITE_RETRIES, default: DEFAULT_CONFIG.writeRetries },
+  backupEnabled: { type: 'boolean', default: DEFAULT_CONFIG.backupEnabled },
+  rejectSymlinks: { type: 'boolean', default: DEFAULT_CONFIG.rejectSymlinks },
+});
