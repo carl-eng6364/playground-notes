@@ -11,3 +11,15 @@ export function sha256Hex(content) {
   }
   return createHash('sha256').update(content, 'utf8').digest('hex');
 }
+
+/**
+ * 计算内容字节大小。
+ * @param {string} content UTF-8 文本
+ * @returns {number}
+ */
+export function byteSize(content) {
+  if (typeof content !== 'string') {
+    throw new TypeError('content 必须是字符串');
+  }
+  return Buffer.byteLength(content, 'utf8');
+}
