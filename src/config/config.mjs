@@ -204,3 +204,68 @@ export function loadConfig(options = {}) {
  * @param {{ baseDir?: string, configDir?: string, configFile?: string }} [options]
  * @returns {string} 写入的绝对路径
  */
+export function writeConfigFile(config, options = {}) {
+  const opts = assertPlainObject(options ?? {}, 'options');
+  const baseDir = resolve(opts.baseDir === undefined ? process.cwd() : assertRelativeOrAbsoluteBase(opts.baseDir));
+  const configDir = opts.configDir === undefined
+    ? DEFAULT_CONFIG.configDir
+    : assertRelativeStoragePath(opts.configDir, 'options.configDir');
+  const configFile = opts.configFile === undefined
+    ? DEFAULT_CONFIG.configFile
+    : assertBackupFileName(opts.configFile, 'options.configFile');
+  const normalized = validateConfig(config, { baseDir });
+  const target = resolve(baseDir, configDir, configFile);
+  const relativePath = relative(baseDir, target);
+  if (relativePath === '' || relativePath === '..' || relativePath.startsWith(`..${sep}`)) {
+    throw new ConfigError('配置文件路径超出基础目录', ERROR_CODES.PATH_OUT_OF_BOUNDS, { field: 'options.configFile' });
+  }
+  const payload = { ...normalized };
+  delete payload.baseDir;
+  const dir = dirname(target);
+  const temp = `${target}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    writeFileSync(temp, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    renameSync(temp, target);
+  } catch (error) {
+    try {
+      if (existsSync(temp)) unlinkSync(temp);
+    } catch {
+      // 清理临时文件失败不应掩盖原始错误
+    }
+    throw toConfigError(error, '写入配置文件', 'config');
+  }
+  return target;
+}
+
+/**
+ * 解析配置中的相对路径为绝对路径，并校验白名单边界。
+ * @param {ReturnType<typeof validateConfig>} config 已校验配置
+ * @param {string} relativePath 相对路径
+ * @param {string} [field] 字段名
+ * @returns {string}
+ */
+export function resolveConfigPath(config, relativePath, field = 'filePath') {
+  const normalized = assertRelativeStoragePath(relativePath, field);
+  const target = resolve(config.baseDir, normalized);
+  assertWithinWhitelist(target, { rootDir: config.baseDir, allowedPaths: config.allowedPaths }, field);
+  return target;
+}
+
+/**
+ * 判断配置路径是否合法且位于白名单内，不抛异常。
+ * @param {ReturnType<typeof validateConfig>} config 已校验配置
+ * @param {unknown} relativePath 相对路径
+ * @returns {boolean}
+ */
+export function isAllowedConfigPath(config, relativePath) {
+  try {
+    resolveConfigPath(config, relativePath);
+    return true;
+  } catch (error) {
+    if (error instanceof ValidationError || error instanceof ConfigError) return false;
+    throw error;
+  }
+}
+
+export { DEFAULT_CONFIG, CONFIG_KEYS, CONFIG_LIMITS, CONFIG_SCHEMA };
