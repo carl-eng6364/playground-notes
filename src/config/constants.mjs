@@ -1,0 +1,27 @@
+/**
+ * 配置默认值与约束边界。
+ * 所有持久化路径均相对于 baseDir，禁止绝对路径与路径穿越。
+ */
+
+export const DEFAULT_CONFIG = Object.freeze({
+  /** 笔记数据主文件路径（相对 baseDir） */
+  dataFile: 'NOTES.md',
+  /** 备份目录（相对 baseDir），写入前将原有数据备份至此 */
+  backupDir: 'docs/backups',
+  /** 配置目录（相对 baseDir） */
+  configDir: 'docs',
+  /** 配置文件名（相对 configDir） */
+  configFile: 'storage.config.json',
+  /** 允许的写入根目录白名单（相对 baseDir） */
+  allowedPaths: Object.freeze(['NOTES.md', 'docs/backups']),
+  /** 最大允许读写字节数 */
+  maxBytes: 5 * 1024 * 1024,
+  /** 保留的备份文件数量 */
+  maxBackups: 10,
+  /** 临时文件创建重试次数 */
+  writeRetries: 2,
+  /** 是否启用写入前备份 */
+  backupEnabled: true,
+  /** 是否拒绝符号链接 */
+  rejectSymlinks: true,
+});
