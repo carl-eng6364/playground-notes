@@ -25,3 +25,15 @@ export const DEFAULT_CONFIG = Object.freeze({
   /** 是否拒绝符号链接 */
   rejectSymlinks: true,
 });
+
+export const CONFIG_LIMITS = Object.freeze({
+  MIN_MAX_BYTES: 1024,
+  MAX_MAX_BYTES: 64 * 1024 * 1024,
+  MIN_MAX_BACKUPS: 0,
+  MAX_MAX_BACKUPS: 100,
+  MIN_WRITE_RETRIES: 0,
+  MAX_WRITE_RETRIES: 10,
+  MAX_ALLOWED_PATHS: 64,
+  MAX_PATH_LENGTH: 4096,
+  MAX_SEGMENT_LENGTH: 255,
+});
