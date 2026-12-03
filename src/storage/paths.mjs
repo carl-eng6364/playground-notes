@@ -93,3 +93,48 @@ export function assertWithinWhitelist(absolutePath, options, field = 'filePath')
  * @param {string} [field] 字段名
  * @returns {void}
  */
+export function assertNoSymlinks(absolutePath, options, field = 'filePath') {
+  if (options.rejectSymlinks === false) return;
+  const root = resolve(options.rootDir);
+  let current = root;
+  const rel = relative(root, absolutePath);
+  if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`)) {
+    throw new ValidationError(`${field} 超出允许的基础目录`, ERROR_CODES.PATH_OUT_OF_BOUNDS, { field });
+  }
+  const segments = rel.split(sep);
+  for (const segment of segments) {
+    current = resolve(current, segment);
+    try {
+      const stats = lstatSync(current);
+      if (stats.isSymbolicLink()) {
+        throw new ValidationError(`${field} 不允许经过符号链接`, ERROR_CODES.INVALID_PATH, { field });
+      }
+    } catch (error) {
+      if (error instanceof ValidationError) throw error;
+      if (getErrorCode(error) === 'ENOENT') {
+        if (!options.checkExistingOnly) break;
+        continue;
+      }
+      if (getErrorCode(error) === 'EACCES' || getErrorCode(error) === 'EPERM') {
+        throw new StoragePermissionError('检查路径权限失败', {
+          cause: error,
+          field,
+          details: { nodeCode: getErrorCode(error) },
+        });
+      }
+      throw new StorageError(`检查路径失败 (${getErrorCode(error) || 'IO_ERROR'})`, ERROR_CODES.IO_ERROR, {
+        cause: error,
+        field,
+        category: 'io',
+      });
+    }
+  }
+}
+
+/**
+ * 校验目标路径的访问权限，要求父目录可写（读取时要求目标可读）。
+ * @param {string} absolutePath 绝对路径
+ * @param {'read' | 'write'} mode 访问模式
+ * @param {{ field?: string }} [options]
+ * @returns {void}
+ */
