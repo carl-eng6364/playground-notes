@@ -26,3 +26,33 @@ export class StorageNotFoundError extends StorageError {
 }
 
 /** 权限不足（EACCES / EPERM / EROFS）。 */
+export class StoragePermissionError extends StorageError {
+  constructor(message = '文件系统权限不足', options = {}) {
+    super(message, ERROR_CODES.PERMISSION_DENIED, { ...options, category: 'permission' });
+    this.name = 'StoragePermissionError';
+  }
+}
+
+/** 磁盘空间不足（ENOSPC / EDQUOT）。 */
+export class StorageDiskFullError extends StorageError {
+  constructor(message = '磁盘空间不足', options = {}) {
+    super(message, ERROR_CODES.DISK_FULL, { ...options, category: 'disk-full' });
+    this.name = 'StorageDiskFullError';
+  }
+}
+
+/** 目标为目录或目录非空。 */
+export class StorageDirectoryError extends StorageError {
+  constructor(message = '目标路径不是普通文件', code = ERROR_CODES.IS_A_DIRECTORY, options = {}) {
+    super(message, code, { ...options, category: 'directory' });
+    this.name = 'StorageDirectoryError';
+  }
+}
+
+/** 目标已存在（EEXIST）。 */
+export class StorageExistsError extends StorageError {
+  constructor(message = '目标文件已存在', options = {}) {
+    super(message, ERROR_CODES.FILE_ALREADY_EXISTS, { ...options, category: 'exists' });
+    this.name = 'StorageExistsError';
+  }
+}
