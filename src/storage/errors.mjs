@@ -81,3 +81,30 @@ export class StorageRestoreError extends StorageError {
   }
 }
 
+const NODE_ERROR_CATEGORIES = new Map([
+  ['ENOENT', { code: ERROR_CODES.FILE_NOT_FOUND, category: 'not-found', Ctor: StorageNotFoundError }],
+  ['ENOTDIR', { code: ERROR_CODES.FILE_NOT_FOUND, category: 'not-found', Ctor: StorageNotFoundError }],
+  ['EACCES', { code: ERROR_CODES.PERMISSION_DENIED, category: 'permission', Ctor: StoragePermissionError }],
+  ['EPERM', { code: ERROR_CODES.PERMISSION_DENIED, category: 'permission', Ctor: StoragePermissionError }],
+  ['EROFS', { code: ERROR_CODES.PERMISSION_DENIED, category: 'permission', Ctor: StoragePermissionError }],
+  ['ENOSPC', { code: ERROR_CODES.DISK_FULL, category: 'disk-full', Ctor: StorageDiskFullError }],
+  ['EDQUOT', { code: ERROR_CODES.DISK_FULL, category: 'disk-full', Ctor: StorageDiskFullError }],
+  ['EISDIR', { code: ERROR_CODES.IS_A_DIRECTORY, category: 'directory', Ctor: StorageDirectoryError }],
+  ['ENOTEMPTY', { code: ERROR_CODES.DIRECTORY_NOT_EMPTY, category: 'directory', Ctor: StorageDirectoryError }],
+  ['EEXIST', { code: ERROR_CODES.FILE_ALREADY_EXISTS, category: 'exists', Ctor: StorageExistsError }],
+  ['EMFILE', { code: ERROR_CODES.IO_ERROR, category: 'io', Ctor: StorageError }],
+  ['ENFILE', { code: ERROR_CODES.IO_ERROR, category: 'io', Ctor: StorageError }],
+  ['ELOOP', { code: ERROR_CODES.INVALID_PATH, category: 'path', Ctor: StorageError }],
+  ['ENAMETOOLONG', { code: ERROR_CODES.MAX_LENGTH_EXCEEDED, category: 'path', Ctor: StorageError }],
+]);
+
+/**
+ * 从 Node.js 文件系统异常提取原始错误码。
+ * @param {unknown} error 原始异常
+ * @returns {string}
+ */
+export function getNodeErrorCode(error) {
+  return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : '';
+}
