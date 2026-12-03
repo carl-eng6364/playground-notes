@@ -32,3 +32,38 @@ export function assertRelativeStoragePath(value, name = 'path') {
   }
   return raw.replace(/\\/g, '/');
 }
+
+/**
+ * 校验单个文件名（不含路径分隔符）。
+ * @param {unknown} value 文件名
+ * @param {string} [name] 字段名
+ * @returns {string}
+ */
+export function assertBackupFileName(value, name = 'fileName') {
+  const raw = assertNonEmptyString(value, name, { maxLength: CONFIG_LIMITS.MAX_SEGMENT_LENGTH });
+  if (raw.includes('/') || raw.includes('\\') || raw === '.' || raw === '..') {
+    throw new ValidationError(`${name} 不能包含路径分隔符`, ERROR_CODES.INVALID_PATH, { field: name });
+  }
+  if (/[<>"|?*\x00-\x1f]/.test(raw) || /^(?:(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?)$/i.test(raw)) {
+    throw new ValidationError(`${name} 包含非法字符或保留名称`, ERROR_CODES.INVALID_PATH, { field: name });
+  }
+  return raw;
+}
+
+/**
+ * 校验白名单中的相对路径条目，拒绝越界或绝对路径。
+ * @param {unknown} value 路径条目
+ * @param {number} index 条目索引
+ * @returns {string}
+ */
+export function assertAllowedPathEntry(value, index) {
+  return assertRelativeStoragePath(value, `allowedPaths[${index}]`);
+}
+
+/**
+ * 检查目标路径是否落在允许的根目录白名单内。
+ * @param {string} absolutePath 已解析的绝对路径
+ * @param {{ rootDir: string, allowedPaths: readonly string[] }} options
+ * @param {string} [field] 字段名
+ * @returns {string} 命中的白名单条目
+ */
