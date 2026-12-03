@@ -108,3 +108,34 @@ export function getNodeErrorCode(error) {
     ? error.code
     : '';
 }
+
+/**
+ * 将任意文件系统异常分类为带稳定错误码的 StorageError，并清除内部绝对路径。
+ * @param {unknown} error 原始异常
+ * @param {{ operation?: string, field?: string | null, code?: string, message?: string }} [options]
+ * @returns {StorageError}
+ */
+export function classifyIoError(error, options = {}) {
+  if (error instanceof StorageError) return error;
+  const nodeCode = getNodeErrorCode(error);
+  const category = NODE_ERROR_CATEGORIES.get(nodeCode);
+  const operation = options.operation ? `${options.operation}失败` : '文件操作失败';
+  const detail = error instanceof Error
+    ? sanitizeErrorMessage(error.message).split(':')[0].trim()
+    : '';
+  const label = options.message ?? (detail ? `${operation} (${nodeCode || detail})` : `${operation} (${nodeCode || 'IO_ERROR'})`);
+
+  if (category) {
+    return new category.Ctor(label, {
+      cause: error,
+      field: options.field ?? null,
+      details: { nodeCode, operation: options.operation ?? null },
+    });
+  }
+  return new StorageError(label, options.code ?? ERROR_CODES.IO_ERROR, {
+    cause: error,
+    field: options.field ?? null,
+    category: 'io',
+    details: { nodeCode: nodeCode || null, operation: options.operation ?? null },
+  });
+}
