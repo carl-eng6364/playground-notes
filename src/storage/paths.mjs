@@ -138,3 +138,45 @@ export function assertNoSymlinks(absolutePath, options, field = 'filePath') {
  * @param {{ field?: string }} [options]
  * @returns {void}
  */
+export function assertPathPermissions(absolutePath, mode, options = {}) {
+  const field = options.field ?? 'filePath';
+  const parent = dirname(absolutePath);
+  try {
+    if (mode === 'write') {
+      accessSync(parent, constants.W_OK | constants.X_OK);
+      try {
+        accessSync(absolutePath, constants.W_OK);
+      } catch (error) {
+        if (getErrorCode(error) !== 'ENOENT') throw error;
+      }
+    } else {
+      accessSync(absolutePath, constants.R_OK);
+    }
+  } catch (error) {
+    const code = getErrorCode(error);
+    if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+      throw new StoragePermissionError(`${mode === 'write' ? '写入' : '读取'}权限不足`, {
+        cause: error,
+        field,
+        details: { nodeCode: code, mode },
+      });
+    }
+    if (code === 'ENOENT' && mode === 'read') {
+      return;
+    }
+    throw new StorageError(`检查${mode === 'write' ? '写入' : '读取'}权限失败 (${code || 'IO_ERROR'})`, ERROR_CODES.IO_ERROR, {
+      cause: error,
+      field,
+      category: 'io',
+      details: { nodeCode: code || null, mode },
+    });
+  }
+}
+
+function getErrorCode(error) {
+  return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : '';
+}
+
+
