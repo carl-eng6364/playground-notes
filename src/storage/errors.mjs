@@ -56,3 +56,28 @@ export class StorageExistsError extends StorageError {
     this.name = 'StorageExistsError';
   }
 }
+
+/** 内容损坏、编码错误或校验失败。 */
+export class StorageCorruptedError extends StorageError {
+  constructor(message = '文件内容已损坏', options = {}) {
+    super(message, ERROR_CODES.STORAGE_CORRUPTED, { ...options, category: 'corrupted' });
+    this.name = 'StorageCorruptedError';
+  }
+}
+
+/** 备份写入失败。 */
+export class StorageBackupError extends StorageError {
+  constructor(message = '创建备份失败', options = {}) {
+    super(message, ERROR_CODES.BACKUP_FAILED, { ...options, category: 'backup' });
+    this.name = 'StorageBackupError';
+  }
+}
+
+/** 从备份恢复失败。 */
+export class StorageRestoreError extends StorageError {
+  constructor(message = '从备份恢复失败', options = {}) {
+    super(message, ERROR_CODES.RESTORE_FAILED, { ...options, category: 'restore' });
+    this.name = 'StorageRestoreError';
+  }
+}
+
