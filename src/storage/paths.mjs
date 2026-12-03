@@ -67,3 +67,29 @@ export function assertAllowedPathEntry(value, index) {
  * @param {string} [field] 字段名
  * @returns {string} 命中的白名单条目
  */
+export function assertWithinWhitelist(absolutePath, options, field = 'filePath') {
+  const root = resolve(options.rootDir);
+  const relativePath = relative(root, absolutePath);
+  if (relativePath === '' || relativePath === '..' || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) {
+    throw new ValidationError(`${field} 超出允许的基础目录`, ERROR_CODES.PATH_OUT_OF_BOUNDS, { field });
+  }
+  const normalized = relativePath.split(sep).join('/');
+  for (const entry of options.allowedPaths) {
+    const allowed = entry.replace(/\\/g, '/').replace(/\/+$/, '');
+    if (normalized === allowed || normalized.startsWith(`${allowed}/`)) {
+      return entry;
+    }
+  }
+  throw new ValidationError(`${field} 不在路径白名单内`, ERROR_CODES.PATH_OUT_OF_BOUNDS, {
+    field,
+    details: { allowedPaths: [...options.allowedPaths] },
+  });
+}
+
+/**
+ * 检查路径中是否存在符号链接；默认拒绝，避免通过链接绕过白名单。
+ * @param {string} absolutePath 绝对路径
+ * @param {{ rootDir: string, rejectSymlinks?: boolean, checkExistingOnly?: boolean }} options
+ * @param {string} [field] 字段名
+ * @returns {void}
+ */
