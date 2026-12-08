@@ -32,3 +32,30 @@ export const FIXTURE_CATEGORIES = Object.freeze([
   'valid-snapshot',
   'invalid-snapshot',
 ]);
+
+const VALID_CATEGORIES = new Set(FIXTURE_CATEGORIES);
+
+/**
+ * 构造 `node --test` 的目录参数，供脚本封装或 CI 复用。
+ * @param {'all' | 'unit' | 'core' | 'config'} [target]
+ * @returns {string[]}
+ */
+export function buildTestArgs(target = 'all') {
+  switch (target) {
+    case 'all':
+      return ['--test'];
+    case 'unit':
+      return ['--test', relative(REPO_ROOT, UNIT_TEST_DIR).split(sep).join('/')];
+    case 'core':
+      return ['--test', relative(REPO_ROOT, join(UNIT_TEST_DIR, 'core')).split(sep).join('/')];
+    case 'config':
+      return ['--test', relative(REPO_ROOT, join(UNIT_TEST_DIR, 'config')).split(sep).join('/')];
+    default:
+      throw new TypeError(`未知测试目标: ${String(target)}`);
+  }
+}
+
+/**
+ * 读取并严格校验夹具清单，确保每个声明的文件存在且期望错误码已注册。
+ * @returns {{ version: number, fixtures: Array<{ file: string, category: string, errorCode: string | null, description: string }> }}
+ */
