@@ -59,3 +59,54 @@ export function buildTestArgs(target = 'all') {
  * 读取并严格校验夹具清单，确保每个声明的文件存在且期望错误码已注册。
  * @returns {{ version: number, fixtures: Array<{ file: string, category: string, errorCode: string | null, description: string }> }}
  */
+export function loadFixtureManifest() {
+  const raw = JSON.parse(readFileSync(FIXTURE_MANIFEST_FILE, 'utf8'));
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('夹具清单根节点必须是对象');
+  }
+  if (raw.version !== 1) {
+    throw new Error(`不支持的夹具清单版本: ${String(raw.version)}`);
+  }
+  if (!Array.isArray(raw.fixtures) || raw.fixtures.length === 0) {
+    throw new Error('夹具清单 fixtures 必须是非空数组');
+  }
+  const seen = new Set();
+  const fixtures = raw.fixtures.map((entry, index) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error(`fixtures[${index}] 必须是对象`);
+    }
+    const { file, category, errorCode = null, description } = entry;
+    if (typeof file !== 'string' || !file.endsWith('.json')) {
+      throw new Error(`fixtures[${index}].file 必须是 .json 文件名`);
+    }
+    if (file !== file.split(/[\\/]/).pop() || seen.has(file)) {
+      throw new Error(`fixtures[${index}].file 非法或重复: ${file}`);
+    }
+    seen.add(file);
+    if (!VALID_CATEGORIES.has(category)) {
+      throw new Error(`fixtures[${index}].category 未知: ${String(category)}`);
+    }
+    if (typeof description !== 'string' || description.trim().length === 0) {
+      throw new Error(`fixtures[${index}].description 必须是非空字符串`);
+    }
+    const isErrorCategory = category.startsWith('invalid-');
+    if (isErrorCategory) {
+      if (!isErrorCode(errorCode) || errorCode === ERROR_CODES.VALIDATION_ERROR) {
+        throw new Error(`fixtures[${index}].errorCode 必须是具体的已注册错误码: ${String(errorCode)}`);
+      }
+    } else if (errorCode !== null) {
+      throw new Error(`fixtures[${index}] 合法夹具不应声明 errorCode`);
+    }
+    const absolutePath = join(FIXTURES_DIR, file);
+    if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) {
+      throw new Error(`夹具文件不存在: ${file}`);
+    }
+    return { file, category, errorCode, description };
+  });
+  const unlisted = readdirSync(FIXTURES_DIR)
+    .filter((name) => name.endsWith('.json') && name !== 'manifest.json' && !seen.has(name));
+  if (unlisted.length > 0) {
+    throw new Error(`夹具目录存在未登记文件: ${unlisted.join(', ')}`);
+  }
+  return { version: 1, fixtures };
+}
