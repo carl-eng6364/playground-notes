@@ -110,3 +110,17 @@ export function loadFixtureManifest() {
   }
   return { version: 1, fixtures };
 }
+
+/**
+ * 按类别筛选夹具条目。
+ * @param {string} [category]
+ * @returns {ReturnType<typeof loadFixtureManifest>['fixtures']}
+ */
+export function listFixtures(category) {
+  const { fixtures } = loadFixtureManifest();
+  if (category === undefined) return fixtures;
+  if (!VALID_CATEGORIES.has(category)) {
+    throw new TypeError(`未知夹具类别: ${String(category)}`);
+  }
+  return fixtures.filter((entry) => entry.category === category);
+}
