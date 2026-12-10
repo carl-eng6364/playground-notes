@@ -124,3 +124,33 @@ export function listFixtures(category) {
   }
   return fixtures.filter((entry) => entry.category === category);
 }
+
+/**
+ * 安全读取夹具原始文本，拒绝路径穿越。
+ * @param {string} file 夹具文件名
+ * @returns {string}
+ */
+export function readFixtureText(file) {
+  if (typeof file !== 'string' || file.length === 0) {
+    throw new TypeError('夹具文件名必须是非空字符串');
+  }
+  const base = resolve(FIXTURES_DIR);
+  const absolutePath = resolve(base, file);
+  if (relative(base, absolutePath).startsWith('..') || absolutePath === base) {
+    throw new TypeError(`夹具路径越界: ${file}`);
+  }
+  return readFileSync(absolutePath, 'utf8');
+}
+
+/**
+ * 返回夹具元数据与原始文本。
+ * @param {string} file 夹具文件名
+ * @returns {{ file: string, category: string, errorCode: string | null, description: string, text: string }}
+ */
+export function loadFixture(file) {
+  const entry = loadFixtureManifest().fixtures.find((item) => item.file === file);
+  if (!entry) {
+    throw new TypeError(`未登记的夹具: ${String(file)}`);
+  }
+  return { ...entry, text: readFixtureText(file) };
+}
