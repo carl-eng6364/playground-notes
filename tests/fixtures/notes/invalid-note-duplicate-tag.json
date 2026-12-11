@@ -1,0 +1,8 @@
+{
+  "id": "note_0000000000000018",
+  "title": "重复标签",
+  "content": "validateNote 拒绝重复标签",
+  "tags": ["node22", "node22"],
+  "createdAt": "2026-11-03T00:00:00.000Z",
+  "updatedAt": "2026-11-03T00:00:00.000Z"
+}
