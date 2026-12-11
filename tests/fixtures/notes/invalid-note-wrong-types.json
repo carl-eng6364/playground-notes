@@ -1,0 +1,8 @@
+{
+  "id": "note_000000000000001c",
+  "title": "字段类型错误",
+  "content": 42,
+  "tags": "not-an-array",
+  "createdAt": "2026-11-03T00:00:00.000Z",
+  "updatedAt": "2026-11-03T00:00:00.000Z"
+}
