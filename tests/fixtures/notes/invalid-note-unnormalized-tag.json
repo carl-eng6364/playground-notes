@@ -1,0 +1,8 @@
+{
+  "id": "note_0000000000000017",
+  "title": "标签未规范化",
+  "content": "validateNote 要求标签已小写",
+  "tags": ["Node22"],
+  "createdAt": "2026-11-03T00:00:00.000Z",
+  "updatedAt": "2026-11-03T00:00:00.000Z"
+}
