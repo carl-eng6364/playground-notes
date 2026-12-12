@@ -1,0 +1,8 @@
+{
+  "id": "note_0000000000000004",
+  "title": "Unicode 标签与连字符",
+  "content": "标签支持 Unicode 字母、数字、下划线与连字符。",
+  "tags": ["工程笔记", "core-model", "api_设计", "日本語", "émoji-less"],
+  "createdAt": "2026-11-03T00:00:00.000Z",
+  "updatedAt": "2026-11-03T00:00:00.000Z"
+}
