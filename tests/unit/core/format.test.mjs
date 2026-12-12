@@ -29,3 +29,42 @@ test('JSON 长度上限与文本类型校验', () => {
   assertCode(() => parseNote({}), ERROR_CODES.INVALID_JSON_TYPE);
   assertCode(() => parseNotes([]), ERROR_CODES.INVALID_JSON_TYPE);
 });
+
+test('parseNote 对标量、空对象与数组 JSON 均给出具体校验错误', () => {
+  assertCode(() => parseNote('null'), ERROR_CODES.INVALID_TYPE);
+  assertCode(() => parseNote('[]'), ERROR_CODES.INVALID_TYPE);
+  assertCode(() => parseNote('{}'), ERROR_CODES.REQUIRED_FIELD);
+  assertCode(() => parseNote('"text"'), ERROR_CODES.INVALID_TYPE);
+  assertCode(() => parseNote('{"id": "note_0000000000000001"}'), ERROR_CODES.REQUIRED_FIELD);
+});
+
+test('单条笔记与数组序列化固定字段顺序并可无损往返', () => {
+  const note = parseNote(loadFixture('valid-note-basic.json').text);
+  const json = serializeNote(note);
+  assert.deepEqual(Object.keys(JSON.parse(json)), [
+    'content', 'createdAt', 'id', 'tags', 'title', 'updatedAt',
+  ]);
+  assert.deepEqual(parseNote(json), note);
+
+  const notes = parseNotes(loadFixture('valid-notes-list.json').text);
+  assert.equal(serializeNotes(notes), `[${notes.map(serializeNote).join(',')}]`);
+  assert.deepEqual(parseNotes(serializeNotes(notes)), notes);
+  assert.equal(serializeNotes([]), '[]');
+  assert.deepEqual(parseNotes('[]'), []);
+});
+
+test('夹具驱动：损坏文件与重复 ID 在解析器和校验器中的错误码一致', () => {
+  for (const fixture of listFixtures('invalid-json')) {
+    const text = readFixtureText(fixture.file);
+    assertCode(() => parseNote(text), fixture.errorCode);
+    assertCode(() => parseNotes(text), fixture.errorCode);
+  }
+  for (const fixture of listFixtures('invalid-notes')) {
+    const parsed = JSON.parse(readFixtureText(fixture.file));
+    assertCode(() => validateNotes(parsed), fixture.errorCode);
+    assertCode(() => serializeNotes(parsed), fixture.errorCode);
+    assertCode(() => parseNotes(JSON.stringify(parsed)), fixture.errorCode);
+  }
+  assertCode(() => validateNotes([1, 2]), ERROR_CODES.INVALID_NOTE_LIST);
+  assertCode(() => serializeNotes([1, 2]), ERROR_CODES.INVALID_NOTE_LIST);
+});
