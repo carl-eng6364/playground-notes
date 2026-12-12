@@ -87,3 +87,39 @@ test('AppError 默认错误码与未知错误码回退', () => {
   assert.equal('field' in noField.toJSON(), false);
   assert.equal('details' in noField.toJSON(), false);
 });
+
+test('tagError 为任意 Error 附加契约且 isAppError / getErrorField 正确识别', () => {
+  const raw = new Error('something failed');
+  const tagged = tagError(raw, {
+    code: ERROR_CODES.INVALID_ENCODING,
+    field: 'encoding',
+    details: { expected: 'utf8' },
+  });
+  assert.equal(tagged, raw);
+  assert.equal(isAppError(tagged), true);
+  assert.equal(getErrorField(tagged), 'encoding');
+  assert.deepEqual(tagged.details, { expected: 'utf8' });
+
+  assert.equal(isAppError(new Error('plain')), false);
+  assert.equal(isAppError({ code: 'VALIDATION_ERROR' }), false);
+  assert.equal(isAppError(null), false);
+  assert.equal(getErrorField(new Error('plain')), null);
+  assert.equal(getErrorField({ [APP_ERROR]: true, code: 'X' }), null);
+});
+
+test('ValidationError 与 validationRangeError 遵循统一错误契约', () => {
+  const validation = new ValidationError('空标题', ERROR_CODES.EMPTY_STRING, { field: 'note.title' });
+  assert.ok(validation instanceof TypeError);
+  assert.equal(isAppError(validation), true);
+  assert.equal(validation.code, ERROR_CODES.EMPTY_STRING);
+  assert.equal(getErrorField(validation), 'note.title');
+
+  const range = validationRangeError('过长', ERROR_CODES.MAX_LENGTH_EXCEEDED, {
+    field: 'note.title',
+    details: { maxLength: 200 },
+  });
+  assert.ok(range instanceof RangeError);
+  assert.equal(isAppError(range), true);
+  assert.equal(range.code, ERROR_CODES.MAX_LENGTH_EXCEEDED);
+  assert.equal(range.details.maxLength, 200);
+});
