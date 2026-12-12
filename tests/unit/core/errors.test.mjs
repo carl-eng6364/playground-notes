@@ -123,3 +123,28 @@ test('ValidationError 与 validationRangeError 遵循统一错误契约', () => 
   assert.equal(range.code, ERROR_CODES.MAX_LENGTH_EXCEEDED);
   assert.equal(range.details.maxLength, 200);
 });
+
+test('仓储错误子类携带稳定错误码与定位字段', () => {
+  const repository = new NoteRepositoryError('解析失败', ERROR_CODES.INVALID_JSON, { field: 'snapshot' });
+  assert.ok(repository instanceof Error);
+  assert.equal(isAppError(repository), true);
+  assert.equal(repository.code, ERROR_CODES.INVALID_JSON);
+
+  const notFound = new NoteNotFoundError('note_0000000000000001');
+  assert.ok(notFound instanceof NoteRepositoryError);
+  assert.equal(notFound.code, ERROR_CODES.NOTE_NOT_FOUND);
+  assert.equal(notFound.field, 'id');
+  assert.equal(notFound.id, 'note_0000000000000001');
+
+  const duplicate = new DuplicateNoteError('note_0000000000000001');
+  assert.ok(duplicate instanceof NoteRepositoryError);
+  assert.equal(duplicate.code, ERROR_CODES.DUPLICATE_NOTE_ID);
+  assert.equal(duplicate.field, 'id');
+});
+
+test('AppError 序列化不会因循环 cause 崩溃', () => {
+  const error = new AppError('循环引用', ERROR_CODES.IO_ERROR, { field: 'filePath' });
+  error.self = error;
+  assert.equal(error.toJSON().code, ERROR_CODES.IO_ERROR);
+  assert.equal('self' in error.toJSON(), false);
+});
