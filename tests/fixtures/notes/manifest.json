@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "fixtures": [
+    {
+      "file": "valid-note-basic.json",
+      "category": "valid-note",
+      "errorCode": null,
+      "description": "标准合法笔记，包含 Unicode 标题、正文与已规范化标签"
+    },
+    {
+      "file": "valid-note-special-chars.json",
+      "category": "valid-note",
+      "errorCode": null,
+      "description": "特殊字符正文：引号、换行、制表符、反斜杠、emoji 与 HTML 片段"
+    },
+    {
+      "file": "valid-note-empty-content.json",
+      "category": "valid-note",
+      "errorCode": null,
+      "description": "正文为空字符串且无标签的边界合法笔记"
+    },
+    {
+      "file": "valid-note-unicode-tags.json",
+      "category": "valid-note",
+      "errorCode": null,
+      "description": "中文、日文与带连字符/下划线的合规标签"
+    },
+    {
+      "file": "invalid-note-missing-title.json",
+      "category": "invalid-note",
+      "errorCode": "REQUIRED_FIELD",
+      "description": "缺少必填字段 title"
+    },
+    {
+      "file": "invalid-note-unknown-field.json",
+      "category": "invalid-note",
+      "errorCode": "UNKNOWN_FIELD",
+      "description": "包含未声明字段 extra"
+    },
+    {
+      "file": "invalid-note-bad-id.json",
+      "category": "invalid-note",
+      "errorCode": "INVALID_ID",
+      "description": "ID 前缀与长度不符合 note_<16 位小写十六进制> 约定"
+    },
+    {
+      "file": "invalid-note-title-too-long.json",
+      "category": "invalid-note",
+      "errorCode": "MAX_LENGTH_EXCEEDED",
+      "description": "标题超过 200 字符上限"
+    },
+    {
+      "file": "invalid-note-unclosed-time.json",
+      "category": "invalid-note",
+      "errorCode": "TIME_ORDER",
+      "description": "updatedAt 早于 createdAt"
+    },
+    {
+      "file": "invalid-note-bad-timestamp.json",
+      "category": "invalid-note",
+      "errorCode": "INVALID_TIMESTAMP",
+      "description": "非 UTC 偏移时间戳"
+    },
+    {
+      "file": "invalid-note-unnormalized-tag.json",
+      "category": "invalid-note",
+      "errorCode": "UNNORMALIZED_TAG",
+      "description": "标签未规范化为小写"
+    },
+    {
+      "file": "invalid-note-duplicate-tag.json",
+      "category": "invalid-note",
+      "errorCode": "DUPLICATE_TAG",
+      "description": "标签列表包含重复项"
+    },
+    {
+      "file": "invalid-note-invalid-tag-chars.json",
+      "category": "invalid-note",
+      "errorCode": "INVALID_TAG",
+      "description": "标签包含空格与感叹号等禁用字符"
+    },
+    {
+      "file": "invalid-note-too-many-tags.json",
+      "category": "invalid-note",
+      "errorCode": "MAX_TAGS_EXCEEDED",
+      "description": "标签数量超过 20 个上限"
+    },
+    {
+      "file": "invalid-note-empty-title.json",
+      "category": "invalid-note",
+      "errorCode": "EMPTY_STRING",
+      "description": "标题仅包含空白字符"
+    },
+    {
+      "file": "invalid-note-wrong-types.json",
+      "category": "invalid-note",
+      "errorCode": "INVALID_TYPE",
+      "description": "正文为数字而标签为字符串"
+    },
+    {
+      "file": "corrupted-json-truncated.json",
+      "category": "invalid-json",
+      "errorCode": "INVALID_JSON",
+      "description": "截断的 JSON 文本，模拟损坏文件"
+    },
+    {
+      "file": "corrupted-json-replacement-char.json",
+      "category": "invalid-json",
+      "errorCode": "INVALID_JSON",
+      "description": "UTF-8 替换字符导致 JSON 解析失败"
+    },
+    {
+      "file": "valid-notes-list.json",
+      "category": "valid-notes",
+      "errorCode": null,
+      "description": "包含两条 ID 唯一、字段合法的笔记数组"
+    },
+    {
+      "file": "invalid-notes-duplicate-id.json",
+      "category": "invalid-notes",
+      "errorCode": "DUPLICATE_ID",
+      "description": "笔记数组中出现重复 ID"
+    },
+    {
+      "file": "invalid-notes-one-broken.json",
+      "category": "invalid-notes",
+      "errorCode": "INVALID_NOTE_LIST",
+      "description": "数组中第二条笔记字段非法"
+    },
+    {
+      "file": "valid-snapshot.json",
+      "category": "valid-snapshot",
+      "errorCode": null,
+      "description": "版本 1 的合法持久化快照"
+    },
+    {
+      "file": "invalid-snapshot-corrupted.json",
+      "category": "invalid-snapshot",
+      "errorCode": "INVALID_JSON",
+      "description": "损坏的快照 JSON 文本"
+    },
+    {
+      "file": "invalid-snapshot-duplicate-id.json",
+      "category": "invalid-snapshot",
+      "errorCode": "DUPLICATE_ID",
+      "description": "快照 notes 数组包含重复 ID"
+    },
+    {
+      "file": "invalid-snapshot-unsupported-version.json",
+      "category": "invalid-snapshot",
+      "errorCode": "UNSUPPORTED_VERSION",
+      "description": "快照版本号不受支持"
+    }
+  ]
+}
