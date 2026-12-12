@@ -53,3 +53,37 @@ test('sanitizeErrorMessage 清除 Windows/POSIX 路径与 file URL 并压缩空�
   assert.equal(sanitizeErrorMessage('line1\n  line2\t\tline3'), 'line1 line2 line3');
   assert.equal(sanitizeErrorMessage(null), '');
 });
+
+test('AppError 携带稳定错误码、字段与可序列化摘要，不泄露 cause 路径', () => {
+  const cause = new Error('ENOENT: no such file D:\\private\\notes.json');
+  const error = new AppError('读取 D:\\private\\notes.json 失败', ERROR_CODES.IO_ERROR, {
+    cause,
+    field: 'filePath',
+    details: { retry: false },
+  });
+  assert.equal(error.name, 'AppError');
+  assert.equal(error.code, ERROR_CODES.IO_ERROR);
+  assert.equal(error.field, 'filePath');
+  assert.equal(error.cause, cause);
+  assert.equal(error[APP_ERROR], true);
+  assert.equal(isAppError(error), true);
+  assert.equal(getErrorField(error), 'filePath');
+  assert.equal(error.message.includes('D:\\private'), false);
+  assert.deepEqual(error.toJSON(), {
+    name: 'AppError',
+    code: ERROR_CODES.IO_ERROR,
+    message: error.message,
+    field: 'filePath',
+    details: { retry: false },
+  });
+  assert.equal(JSON.stringify(error.toJSON()).includes('D:\\private'), false);
+});
+
+test('AppError 默认错误码与未知错误码回退', () => {
+  assert.equal(new AppError('bad').code, ERROR_CODES.VALIDATION_ERROR);
+  assert.equal(new AppError('bad', 'UNKNOWN').code, ERROR_CODES.VALIDATION_ERROR);
+  const noField = new AppError('no field');
+  assert.equal(noField.field, null);
+  assert.equal('field' in noField.toJSON(), false);
+  assert.equal('details' in noField.toJSON(), false);
+});
