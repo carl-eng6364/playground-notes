@@ -1,0 +1,8 @@
+{
+  "id": "note_0000000000000002",
+  "title": "特殊字符：引号 \" 反斜杠 \\ 与 emoji 🧪",
+  "content": "第一行 \"quoted\"\n第二行\t制表符\r\n第三行 <script>alert('x')</script> & 中文/日本語/한국어 \\path\\to\\file 🚀",
+  "tags": ["特殊字符", "cjk_测试"],
+  "createdAt": "2026-11-03T00:00:00.000Z",
+  "updatedAt": "2026-11-03T00:00:00.000Z"
+}
