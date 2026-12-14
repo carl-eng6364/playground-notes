@@ -105,3 +105,121 @@ test('非法笔记夹具均按清单声明的错误码拒绝', () => {
     assert.equal(isNote(JSON.parse(text)), false, fixture.file);
   }
 });
+
+test('损坏 JSON 夹具按 INVALID_JSON 拒绝并保留 cause', () => {
+  const fixtures = listFixtures('invalid-json');
+  assert.equal(fixtures.length, 2);
+  for (const fixture of fixtures) {
+    const { text, errorCode } = loadFixture(fixture.file);
+    assertFixtureError(() => parseNote(text), errorCode);
+    assertFixtureError(() => parseNotes(text), errorCode);
+    assertFixtureError(() => JSON.parse(text), SyntaxError);
+  }
+  assert.throws(() => parseNote('{'), (error) => {
+    assert.equal(error.code, ERROR_CODES.INVALID_JSON);
+    assert.ok(error.cause instanceof SyntaxError);
+    return true;
+  });
+});
+
+test('合法与非法笔记数组夹具覆盖重复 ID 与列表错误码', () => {
+  const valid = loadFixture('valid-notes-list.json');
+  const notes = parseNotes(valid.text);
+  assert.equal(notes.length, 2);
+  assert.deepEqual(validateNotes(JSON.parse(valid.text)), notes);
+  assert.deepEqual(parseNotes(serializeNotes(notes)), notes);
+
+  for (const fixture of listFixtures('invalid-notes')) {
+    const { text, errorCode } = loadFixture(fixture.file);
+    assertFixtureError(() => parseNotes(text), errorCode);
+    assertFixtureError(() => validateNotes(JSON.parse(text)), errorCode);
+    assertFixtureError(() => serializeNotes(JSON.parse(text)), errorCode);
+  }
+});
+
+test('createNote 自动填充 ID、时间戳与规范化默认值', () => {
+  const note = createNote({ title: '  第一条  ', tags: [' Node22 ', 'node22'] }, { now: NOW });
+  assert.match(note.id, /^note_[0-9a-f]{16}$/);
+  assert.equal(note.title, '第一条');
+  assert.equal(note.content, '');
+  assert.deepEqual(note.tags, ['node22']);
+  assert.equal(note.createdAt, NOW);
+  assert.equal(note.updatedAt, NOW);
+  assert.equal(isNote(note), true);
+});
+
+test('createNote 拒绝非法输入与未知字段', () => {
+  assertFixtureError(() => createNote(null), ERROR_CODES.INVALID_TYPE);
+  assertFixtureError(() => createNote({}), ERROR_CODES.REQUIRED_FIELD);
+  assertFixtureError(() => createNote({ title: '   ' }), ERROR_CODES.EMPTY_STRING);
+  assertFixtureError(() => createNote({ title: 'a', extra: 1 }), ERROR_CODES.UNKNOWN_FIELD);
+  assertFixtureError(() => createNote({ title: 'a'.repeat(201) }), ERROR_CODES.MAX_LENGTH_EXCEEDED);
+  assertFixtureError(() => createNote({ title: 'a', content: 'x'.repeat(100_001) }), ERROR_CODES.MAX_LENGTH_EXCEEDED);
+  assertFixtureError(() => createNote({ title: 'a', tags: ['bad!'] }), ERROR_CODES.INVALID_TAG);
+  assertFixtureError(() => createNote({ title: 'a', id: 'wrong' }), ERROR_CODES.INVALID_ID);
+  assertFixtureError(() => createNote({ title: 'a' }, { now: 'invalid' }), ERROR_CODES.INVALID_TIMESTAMP);
+});
+
+test('validateNote 返回防御性副本并拒绝未知字段与时间倒挂', () => {
+  const raw = parseNote(loadFixture('valid-note-basic.json').text);
+  const valid = validateNote(raw);
+  assert.notEqual(valid, raw);
+  assert.notEqual(valid.tags, raw.tags);
+  raw.tags.push('mutated');
+  assert.deepEqual(valid.tags, ['工程笔记', 'node22']);
+
+  assertFixtureError(() => validateNote({ ...raw, extra: true }), ERROR_CODES.UNKNOWN_FIELD);
+  assertFixtureError(() => validateNote({ ...raw, updatedAt: '2026-11-01T00:00:00.000Z' }), ERROR_CODES.TIME_ORDER);
+  assertFixtureError(() => validateNote({ ...raw, createdAt: '2026-11-07T07:30:47+08:00' }), ERROR_CODES.INVALID_TIMESTAMP);
+  assertFixtureError(() => validateNote({ ...raw, title: ' ' }), ERROR_CODES.EMPTY_STRING);
+  assertFixtureError(() => validateNote({ ...raw, tags: ['NODE22'] }), ERROR_CODES.UNNORMALIZED_TAG);
+  assert.equal(isNote({ ...raw, extra: true }), false);
+  assert.equal(isNote([]), false);
+});
+
+test('updateNote 只修改可变字段并推进 updatedAt', () => {
+  const original = createNote({ title: '原', content: '旧', tags: ['a'] }, { now: NOW });
+  const updated = updateNote(original, { title: '新', tags: ['B', 'b'] }, { now: '2026-11-08T00:00:00Z' });
+  assert.equal(updated.title, '新');
+  assert.equal(updated.content, '旧');
+  assert.deepEqual(updated.tags, ['b']);
+  assert.equal(updated.updatedAt, '2026-11-08T00:00:00.000Z');
+  assert.equal(original.title, '原');
+  assert.equal(original.updatedAt, NOW);
+
+  const sameTime = updateNote(original, { content: '' }, { now: NOW });
+  assert.equal(sameTime.content, '');
+  assert.equal(sameTime.updatedAt, NOW);
+});
+
+test('updateNote 拒绝不可变字段、空 patch 与早于 createdAt 的时间', () => {
+  const original = createNote({ title: '原' }, { now: NOW });
+  assertFixtureError(() => updateNote(original, { id: 'other' }), ERROR_CODES.UNKNOWN_FIELD);
+  assertFixtureError(() => updateNote(original, { createdAt: NOW }), ERROR_CODES.UNKNOWN_FIELD);
+  assertFixtureError(() => updateNote(original, []), ERROR_CODES.INVALID_TYPE);
+  assertFixtureError(() => updateNote(original, {}), ERROR_CODES.REQUIRED_FIELD);
+  assertFixtureError(() => updateNote(original, { title: '   ' }), ERROR_CODES.EMPTY_STRING);
+  const earlier = updateNote(original, { title: '新' }, { now: '2020-01-01T00:00:00Z' });
+  assert.equal(earlier.updatedAt, NOW);
+});
+
+test('cloneNote 深拷贝标签数组且不改变原对象', () => {
+  const note = parseNote(loadFixture('valid-note-basic.json').text);
+  const copy = cloneNote(note);
+  assert.deepEqual(copy, note);
+  assert.notEqual(copy.tags, note.tags);
+  copy.tags.push('extra');
+  assert.deepEqual(note.tags, ['工程笔记', 'node22']);
+});
+
+test('parseNote / serializeNote 拒绝非字符串、空文本与超长文本', () => {
+  const note = parseNote(loadFixture('valid-note-basic.json').text);
+  assertFixtureError(() => parseNote(123), ERROR_CODES.INVALID_JSON_TYPE);
+  assertFixtureError(() => parseNote('   '), ERROR_CODES.EMPTY_STRING);
+  assertFixtureError(() => parseNote(null), ERROR_CODES.REQUIRED_FIELD);
+  assertFixtureError(() => serializeNote({ ...note, title: 'x' }), ERROR_CODES.UNKNOWN_FIELD);
+  assertFixtureError(() => serializeNotes(null), ERROR_CODES.INVALID_TYPE);
+  assertFixtureError(() => validateNotes('not-array'), ERROR_CODES.INVALID_TYPE);
+  assert.match(createId(NOTE_ID_PREFIX, NOTE_ID_BYTE_LENGTH), /^note_[0-9a-f]{16}$/);
+  assert.equal(ValidationError.name, 'ValidationError');
+});
