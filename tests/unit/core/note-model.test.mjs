@@ -83,3 +83,25 @@ test('合法笔记夹具均通过 validateNote / parseNote / isNote 且往返序
     assert.deepEqual(Object.keys(JSON.parse(serializeNote(direct))), [...NOTE_FIELDS].sort());
   }
 });
+
+test('特殊字符夹具在 JSON 序列化往返中保持完整', () => {
+  const { text } = loadFixture('valid-note-special-chars.json');
+  const note = parseNote(text);
+  assert.match(note.content, /"/);
+  assert.match(note.content, /\n/);
+  assert.match(note.content, /\t/);
+  assert.match(note.content, /\\path\\to\\file/);
+  assert.match(note.content, /🚀/);
+  assert.deepEqual(parseNote(serializeNote(note)), note);
+});
+
+test('非法笔记夹具均按清单声明的错误码拒绝', () => {
+  const fixtures = listFixtures('invalid-note');
+  assert.ok(fixtures.length >= 10);
+  for (const fixture of fixtures) {
+    const { text, errorCode } = loadFixture(fixture.file);
+    assertFixtureError(() => parseNote(text), errorCode);
+    assertFixtureError(() => validateNote(JSON.parse(text)), errorCode);
+    assert.equal(isNote(JSON.parse(text)), false, fixture.file);
+  }
+});
