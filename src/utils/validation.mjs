@@ -2,7 +2,8 @@
  * 通用输入校验工具，不依赖任何笔记领域概念。
  * 所有失败均抛出带稳定错误码与字段路径的 ValidationError / RangeError。
  */
-import { ERROR_CODES, tagError } from '../errors/app-error.mjs';
+import { ERROR_CODES } from '../errors/codes.mjs';
+import { tagError } from '../errors/app-error.mjs';
 
 /** 输入校验失败错误（TypeError 子类，携带稳定错误码与字段路径）。 */
 export class ValidationError extends TypeError {
